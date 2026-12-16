@@ -302,20 +302,64 @@
     flex: none;
   }
 
-  .card .message {
-    margin: 0;
+  .msg-scroll {
+    position: relative;
     flex: 1 1 auto;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(245, 213, 138, 0.4) transparent;
+  }
+
+  .card .message {
+    margin: 0;
     font-size: clamp(0.92rem, 3.5vw, 1.02rem);
     line-height: 1.75;
     color: var(--ink);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(245, 213, 138, 0.4) transparent;
     padding: 2px 4px;
   }
+
+  @media (max-width: 839px) {
+    .card .message {
+      font-size: clamp(0.82rem, 3.2vw, 0.95rem);
+      line-height: 1.6;
+    }
+  }
+
+  .msg-fade {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 36px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(10, 24, 56, 0), rgba(10, 24, 56, 0.92));
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .msg-fade.show { opacity: 1; }
+
+  .msg-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(245, 213, 138, 0.85);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    white-space: nowrap;
+    animation: hintPulse 2.8s ease-in-out infinite;
+  }
+  .msg-hint.show { opacity: 1; }
 
   .card .signature {
     margin: 10px 0 12px;
@@ -645,7 +689,11 @@
   <h1 id="cardTitle"></h1>
   <div class="rule" aria-hidden="true"></div>
   <p class="eyebrow">A Christmas message</p>
-  <p id="cardMessage" class="message"></p>
+  <div class="msg-scroll" id="msgScroll">
+    <p id="cardMessage" class="message"></p>
+    <div class="msg-fade" id="msgFade" aria-hidden="true"></div>
+    <div class="msg-hint" id="msgHint" aria-hidden="true">Scroll to read more</div>
+  </div>
   <p id="cardSignature" class="signature"></p>
   <button id="replyBtn" class="reply-btn" type="button">Reply</button>
 </section>
@@ -818,6 +866,17 @@ function applyGiftData(name, sender, message) {
     : 'Merry Christmas!';
   $('cardMessage').textContent = giftMessage;
   $('cardSignature').textContent = 'Warm wishes, ' + giftSender;
+  requestAnimationFrame(updateScrollHint);
+}
+
+function updateScrollHint() {
+  const el = msgScroll;
+  if (!el) return;
+  const overflow = el.scrollHeight > el.clientHeight + 4;
+  const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 6;
+  const show = overflow && !atBottom;
+  msgHint.classList.toggle('show', show);
+  msgFade.classList.toggle('show', show);
 }
 
 function readGiftParams() {
@@ -836,6 +895,10 @@ function readGiftParams() {
 // ---------- experience states ----------
 
 const stageEl = $('stage');
+const msgScroll = $('msgScroll');
+const msgHint = $('msgHint');
+const msgFade = $('msgFade');
+msgScroll.addEventListener('scroll', updateScrollHint, { passive: true });
 const giftBtn = $('giftBtn');
 const giftWrap = $('giftWrap');
 const giftLid = $('giftLid');
@@ -893,6 +956,7 @@ function showGiftView() {
       if (expState === 'message') {
         cardEl.hidden = false;
         cardEl.classList.add('show');
+        updateScrollHint();
       }
     }
   }
@@ -946,16 +1010,16 @@ for (let i = 0; i < 130; i++) {
   stars.push({
     x: Math.random(), y: Math.random() * 0.68,
     r: rand(0.4, 1.5), big: i < 8,
-    phase: rand(0, Math.PI * 2), speed: rand(0.4, 1.5), base: rand(0.35, 0.95)
+    phase: rand(0, Math.PI * 2), speed: rand(0.4, 1.5), base: rand(0.28, 0.78)
   });
 }
 
 // snowfall: three depth layers, ~140 flakes
 const flakes = [];
 const FLAKE_LAYERS = [
-  { n: 45, rMin: 0.7, rMax: 1.4, aMin: 0.25, aMax: 0.5, vMin: 14, vMax: 30, swayMin: 5, swayMax: 12 },
-  { n: 60, rMin: 1.1, rMax: 2.1, aMin: 0.45, aMax: 0.75, vMin: 26, vMax: 52, swayMin: 10, swayMax: 24 },
-  { n: 35, rMin: 2.0, rMax: 3.6, aMin: 0.65, aMax: 0.95, vMin: 46, vMax: 85, swayMin: 16, swayMax: 38 }
+  { n: 45, rMin: 0.7, rMax: 1.4, aMin: 0.2, aMax: 0.4, vMin: 14, vMax: 30, swayMin: 5, swayMax: 12 },
+  { n: 60, rMin: 1.1, rMax: 2.1, aMin: 0.36, aMax: 0.6, vMin: 26, vMax: 52, swayMin: 10, swayMax: 24 },
+  { n: 35, rMin: 2.0, rMax: 3.6, aMin: 0.52, aMax: 0.78, vMin: 46, vMax: 85, swayMin: 16, swayMax: 38 }
 ];
 for (const L of FLAKE_LAYERS) {
   for (let i = 0; i < L.n; i++) {
@@ -1062,8 +1126,8 @@ function renderBackground() {
 
   const mx = W * 0.80, my = H * 0.15, mr = Math.min(W, H) * 0.052;
   const halo = c.createRadialGradient(mx, my, mr * 0.3, mx, my, mr * 5.5);
-  halo.addColorStop(0, 'rgba(253,243,208,0.30)');
-  halo.addColorStop(0.35, 'rgba(253,243,208,0.10)');
+  halo.addColorStop(0, 'rgba(253,243,208,0.22)');
+  halo.addColorStop(0.35, 'rgba(253,243,208,0.075)');
   halo.addColorStop(1, 'rgba(253,243,208,0)');
   c.fillStyle = halo;
   c.fillRect(mx - mr * 6, my - mr * 6, mr * 12, mr * 12);
@@ -1174,9 +1238,26 @@ function buildTreeSVG() {
     const l = cx - tr.hw, r = cx + tr.hw;
     const midY = (tr.top + tr.base) / 2;
     const wob = (rng() - 0.5) * 10;
-    body += `<path d="M${l},${tr.base} C${l + 10},${midY} ${cx - tr.hw * 0.5},${tr.top + 26 + wob} ${cx},${tr.top} ` +
-      `C${cx + tr.hw * 0.5},${tr.top + 26 - wob} ${r - 10},${midY} ${r},${tr.base} ` +
-      `Q${cx},${tr.base + 16} ${l},${tr.base} Z" fill="url(#fol${ti})"/>`;
+    let d = `M${l},${tr.base} C${l + 10},${midY} ${cx - tr.hw * 0.5},${tr.top + 26 + wob} ${cx},${tr.top} ` +
+      `C${cx + tr.hw * 0.5},${tr.top + 26 - wob} ${r - 10},${midY} ${r},${tr.base}`;
+    // scalloped foliage hem instead of a single smooth edge
+    const hemSteps = 4;
+    for (let k = 1; k <= hemSteps; k++) {
+      const xk = r - ((r - l) * k) / hemSteps;
+      const dip = tr.base + 9 + rng() * 11;
+      const px = r - ((r - l) * (k - 0.5)) / hemSteps;
+      d += ` Q${px.toFixed(1)},${dip.toFixed(1)} ${xk.toFixed(1)},${(tr.base + rng() * 5).toFixed(1)}`;
+    }
+    body += `<path d="${d} Z" fill="url(#fol${ti})"/>`;
+
+    // drooping understory needles feather the tier boundary
+    for (let i = 0; i < 8; i++) {
+      const bx = cx + (rng() - 0.5) * tr.hw * 1.7;
+      if (Math.abs(bx - cx) > tr.hw * 0.92) continue;
+      const by = tr.base - 6 - rng() * 14;
+      body += `<path d="M${bx.toFixed(1)},${by.toFixed(1)} l${((rng() - 0.5) * 8).toFixed(1)},${(7 + rng() * 9).toFixed(1)}" ` +
+        `stroke="${foliageDark[ti]}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.5"/>`;
+    }
   }
 
   // branch strokes + highlights + lights + ornaments per tier (front to back draw ok)
@@ -1360,14 +1441,14 @@ function drawStrand(t, lit) {
     if (lit > 0) {
       const speed = reducedMotion ? 0.4 : 1.5;
       const phase = (t * speed - group * 0.6 + i * 0.03) % 1.8;
-      glow = phase < 0 ? 0 : Math.pow(Math.max(0, 1 - phase / 1.0), 1.5) * lit;
+      glow = phase < 0 ? 0 : Math.pow(Math.max(0, 1 - phase / 1.0), 1.5) * lit * 0.85;
     }
     const col = STRAND_COLORS[group];
-    ctx.globalAlpha = 0.1 + glow * 0.85;
+    ctx.globalAlpha = 0.08 + glow * 0.7;
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(x, y + 8, 8 + glow * 4, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.3 + glow * 0.7;
-    ctx.beginPath(); ctx.arc(x, y + 8, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y + 8, 7 + glow * 3, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.25 + glow * 0.55;
+    ctx.beginPath(); ctx.arc(x, y + 8, 2.8, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 0.5;
     ctx.fillStyle = '#3a4666';
     ctx.fillRect(x - 1.4, y + 3, 2.8, 4);
@@ -1537,7 +1618,7 @@ function frame(ts) {
       setState('message');
       cardShown = true;
       cardEl.hidden = false;
-      requestAnimationFrame(() => cardEl.classList.add('show'));
+      requestAnimationFrame(() => { cardEl.classList.add('show'); updateScrollHint(); });
     }
   }
 
@@ -2008,6 +2089,7 @@ function resize() {
   renderVignette();
   bgCanvasCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
   bgCanvasCtx.drawImage(bgLayer, 0, 0, W, H);
+  updateScrollHint();
 }
 window.addEventListener('resize', resize);
 
