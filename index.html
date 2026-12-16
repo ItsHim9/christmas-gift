@@ -570,8 +570,17 @@ function positionGiftButton() {
 
 function showGiftView() {
   makerEl.hidden = true;
-  stageEl.classList.remove('gone');
-  giftBtn.classList.remove('gone');
+  if (stage === 'closed') {
+    stageEl.classList.remove('gone');
+    giftBtn.classList.remove('gone');
+  } else {
+    // gift already opened — keep the intro and tap target hidden so they
+    // can't block the greeting card, and restore the card itself
+    stageEl.classList.add('gone');
+    giftBtn.classList.add('gone');
+    cardEl.hidden = false;
+    cardEl.classList.add('show');
+  }
   $('muteBtn').style.display = '';
 }
 
