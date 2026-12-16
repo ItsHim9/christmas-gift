@@ -5,10 +5,10 @@ Deliver can send to friends, family, and loved ones through a private link.
 
 ![Screenshot](docs/screenshot.png)
 
-Recipients open the link on any device, see a dimensional gift floating
+Recipients open the link on any device, see an illustrated gift floating
 under a winter night sky, tap it, and a cinematic unwrapping sequence
-reveals a decorated Christmas tree in the snow — complete with synthesized
-music, falling snow, fireworks, and a personal greeting card.
+reveals a hand-built SVG Christmas tree in the snow — complete with
+synthesized music, falling snow, fireworks, and a personal greeting card.
 
 - **Live demo:** https://itshim9.github.io/christmas-gift/
 - **Try a name:** https://itshim9.github.io/christmas-gift/?name=Ama
@@ -20,26 +20,30 @@ Everything lives in a single `index.html` — HTML, CSS, and vanilla
 JavaScript. There are no frameworks, no external fonts, images, audio files,
 or CDN dependencies, so the page works fully offline once loaded.
 
-### The scene (HTML Canvas)
+### The scene (Canvas backdrop + inline SVG artwork)
 
-Two stacked canvases keep the frame cheap: a bottom canvas holds the
-static world (sky, moon, haze, pine silhouettes, snow ground, and — after
-the reveal — the finished tree), while the top canvas draws only what
-moves each frame.
+The experience runs through four explicit visual states — **intro →
+opening → tree → message** — each with its own composition.
+
+Two stacked canvases form the backdrop: a bottom canvas holds the static
+world (sky, moon, haze, pine silhouettes, snow ground), while the top
+canvas draws only what moves each frame. The gift and the Christmas tree
+are hand-built inline SVG illustrations layered above the canvas.
 
 - Midnight-blue gradient sky, glowing moon with halo, ~130 twinkling
   stars (eight with cross flares), distant pine silhouettes, atmospheric
   haze, and layered snow ground with moonlit sheen.
-- A dimensional gift: crimson wrapping with side faces, gold ribbon,
-  layered bow, specular highlights, floating motion, ambient glow, and
-  occasional golden embers.
-- A ~4-second cinematic opening: anticipation (dimmed lights, ribbon
-  glow, gentle zoom), unwrapping (bow release, rising lid, golden light
-  and rays), a light-burst transition, then the tree reveal — branch
-  growth, star ignition, sequenced fairy lights, fireworks, and snowfall.
-- The tree is pre-rendered once per resize into layered curved branches
-  with needle texture, snow dusting, garland swags, baubles, ~150 fairy
-  lights in three chasing color groups, and a glowing star topper.
+- The gift is an inline SVG present: crimson wrapping with visible side
+  faces, champagne-gold ribbon, a layered bow, soft ground shadow, and
+  floating motion — all animation-free decoration, pure illustration.
+- A ~3.5-second opening: anticipation (dimmed lights, ribbon glow,
+  gentle zoom), unwrapping (bow release, rising lid, golden light and
+  rays), a light-burst transition, then a dedicated **tree reveal** where
+  the tree holds the stage alone for ~2 seconds before the card enters.
+- The tree is a generated inline SVG: four overlapping foliage tiers with
+  layered branch strokes and highlights, a gold star topper, garland
+  swags, ~24 shaded ornaments, and ~88 fairy lights in three CSS-chased
+  color groups.
 - ~140 snowflakes in three depth layers (small/far to large/near), each
   with independent size, speed, sway, and phase.
 - Device pixel ratio is capped at 2, rendering pauses while the tab is
@@ -98,10 +102,12 @@ number is hardcoded. If sharing is cancelled, nothing else happens.
 
 ### Greeting card
 
-A frosted-glass card with champagne-gold details. On wide screens it docks
-beside the tree; on phones it becomes a compact bottom sheet sized so the
-tree's crown stays fully visible, scrolling internally when the message is
-long.
+A frosted-glass card with champagne-gold details that never overlaps the
+tree. On phones the message state is a vertical composition: the tree
+occupies the upper region and the card is a bounded bottom panel whose
+message area scrolls internally (the Reply button and signature always
+stay visible). On wide screens the card docks in a right-hand column
+beside the tree.
 
 ## Run locally
 
@@ -131,12 +137,15 @@ crawlers only see this static metadata.
 
 ## Testing
 
-The project was verified with Playwright (headless Chromium) at 380×720
-and 360×640: gift opening, greeting reveal, personalized links (including
-Unicode/emoji and malformed payloads), the link maker, copy/preview,
-message-length limits, mute control, reduced-motion mode, layout overflow,
-and console errors — 55 checks total. An `OfflineAudioContext` render of
-the score was analyzed for peak level, clipping, silence, and dynamics.
+The project was verified with Playwright (headless Chromium) at 380×720,
+360×640, 720×1280, and 1440×900: the four experience states and their
+transitions, repeated-tap protection, greeting reveal, tree/card
+non-overlap, personalized links (including Unicode/emoji and malformed
+payloads), the link maker, copy/preview, message-length limits and
+scrolling, mute control, reduced-motion mode, layout overflow, SVG
+artwork content, and console errors — 96 checks total. An
+`OfflineAudioContext` render of the score was analyzed for peak level,
+clipping, silence, and dynamics.
 
 Automated signal analysis cannot judge whether music *sounds* pleasant —
 subjective listening quality still needs a human ear. Audio behavior on

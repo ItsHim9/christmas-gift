@@ -53,7 +53,102 @@
   #sceneBg { z-index: 0; }
   #scene { z-index: 1; }
 
-  /* ---------- gift stage ---------- */
+  /* ---------- SVG gift ---------- */
+
+  .gift-wrap {
+    position: fixed;
+    z-index: 2;
+    left: 50%;
+    top: 56%;
+    width: min(230px, 58vw);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: opacity 0.9s ease;
+    filter: drop-shadow(0 18px 26px rgba(2, 6, 20, 0.45));
+  }
+
+  .gift-wrap svg { display: block; width: 100%; height: auto; }
+
+  @media (min-width: 840px) {
+    .gift-wrap { width: min(310px, 24vw); }
+  }
+
+  #giftSvg { animation: giftFloat 5.5s ease-in-out infinite; }
+  @keyframes giftFloat {
+    0%, 100% { transform: translateY(0) rotate(-1.1deg); }
+    50% { transform: translateY(-9px) rotate(1.1deg); }
+  }
+
+  #giftLid, #giftBow {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: none;
+  }
+
+  body[data-state="opening"] #giftSvg,
+  body[data-state="tree"] #giftSvg,
+  body[data-state="message"] #giftSvg { animation: none; }
+
+  body[data-state="tree"] .gift-wrap,
+  body[data-state="message"] .gift-wrap { opacity: 0; }
+
+  /* ---------- SVG tree ---------- */
+
+  .tree-wrap {
+    position: fixed;
+    z-index: 2;
+    left: 50%;
+    top: 45%;
+    height: min(60vh, 500px);
+    aspect-ratio: 320 / 430;
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 1.15s cubic-bezier(0.2, 1.25, 0.35, 1),
+      opacity 0.9s ease;
+  }
+
+  .tree-wrap svg { display: block; width: 100%; height: 100%; }
+
+  .tree-wrap.revealed {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* TREE_REVEAL: tree owns the upper stage */
+  body[data-state="tree"] .tree-wrap { top: 44%; height: min(64vh, 520px); }
+
+  /* MESSAGE: mobile = tree upper region, card lower region */
+  body[data-state="message"] .tree-wrap { top: 25%; height: min(46vh, 380px); }
+
+  /* tree fairy lights: three groups chase in sequence */
+  .tl { animation: tlChase 2.8s ease-in-out infinite; }
+  .tl.g1 { animation-delay: -0.93s; }
+  .tl.g2 { animation-delay: -1.87s; }
+  @keyframes tlChase {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+  }
+
+  .tree-star-glow { animation: starGlow 3.4s ease-in-out infinite; }
+  .tree-star-core { animation: starCore 3.4s ease-in-out infinite; }
+  @keyframes starGlow {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.9; }
+  }
+  @keyframes starCore {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #giftSvg { animation: none; }
+    .tl, .tree-star-glow, .tree-star-core { animation: none; opacity: 0.95; }
+    .tree-wrap { transition: opacity 0.5s ease; }
+  }
+
+  /* ---------- intro text ---------- */
 
   .stage {
     position: fixed;
@@ -63,24 +158,30 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    padding: calc(10vh + var(--safe-top)) calc(20px + var(--safe-right)) 0 calc(20px + var(--safe-left));
+    padding: calc(9vh + var(--safe-top)) calc(20px + var(--safe-right)) 0 calc(20px + var(--safe-left));
     pointer-events: none;
     text-align: center;
+    transition: opacity 1s ease;
   }
+
+  .stage.gone { opacity: 0; visibility: hidden; }
 
   .intro-line {
     margin: 0;
-    font-size: clamp(1.3rem, 5.6vw, 2.1rem);
+    font-size: clamp(1.25rem, 5.4vw, 2rem);
     font-style: italic;
     letter-spacing: 0.015em;
     color: var(--gold);
     text-shadow: 0 2px 22px rgba(0, 0, 0, 0.6), 0 0 34px rgba(245, 213, 138, 0.18);
-    transition: opacity 0.9s ease;
     max-width: 22em;
   }
 
   .tap-hint {
-    margin: 16px 0 0;
+    position: fixed;
+    z-index: 2;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
     font-family: 'Segoe UI', system-ui, sans-serif;
     font-size: clamp(0.72rem, 3vw, 0.85rem);
     font-weight: 500;
@@ -88,7 +189,8 @@
     text-transform: uppercase;
     color: var(--ink-dim);
     animation: hintPulse 2.8s ease-in-out infinite;
-    transition: opacity 0.9s ease;
+    transition: opacity 1s ease;
+    white-space: nowrap;
   }
 
   .tap-hint::before,
@@ -110,12 +212,9 @@
     50% { opacity: 1; }
   }
 
-  .stage.gone .intro-line,
-  .stage.gone .tap-hint { opacity: 0; visibility: hidden; }
-
   #giftBtn {
     position: fixed;
-    z-index: 2;
+    z-index: 3;
     transform: translate(-50%, -50%);
     width: 240px;
     height: 240px;
@@ -144,15 +243,16 @@
     position: fixed;
     z-index: 3;
     left: 50%;
-    bottom: calc(14px + var(--safe-bottom));
+    bottom: calc(12px + var(--safe-bottom));
     transform: translateX(-50%);
-    width: min(92vw, 430px);
-    max-height: 40vh;
-    overflow-y: auto;
-    padding: 24px 26px 20px;
+    width: min(94vw, 460px);
+    max-height: min(46vh, 420px);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 24px 14px;
     color: var(--ink);
-    background: linear-gradient(165deg, rgba(255, 245, 223, 0.10), rgba(9, 18, 42, 0.62) 55%);
-    border: 1px solid rgba(245, 213, 138, 0.45);
+    background: linear-gradient(165deg, rgba(255, 245, 223, 0.12), rgba(10, 24, 56, 0.72) 55%);
+    border: 1px solid rgba(245, 213, 138, 0.55);
     border-radius: 20px;
     backdrop-filter: blur(14px) saturate(1.15);
     -webkit-backdrop-filter: blur(14px) saturate(1.15);
@@ -163,72 +263,70 @@
     opacity: 0;
     transform: translateX(-50%) translateY(26px);
     transition: opacity 1s ease 0.3s, transform 1s cubic-bezier(0.22, 1, 0.36, 1) 0.3s;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(245, 213, 138, 0.4) transparent;
+    overflow: hidden;
   }
+
+  .card[hidden] { display: none; }
 
   .card.show {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
 
-  /* wide screens: card docks beside the tree */
-  .card.side {
-    left: auto;
-    right: calc(22px + var(--safe-right));
-    top: 50%;
-    bottom: auto;
-    width: min(400px, 33vw);
-    max-height: 76vh;
-    transform: translateY(-50%) translateX(28px);
-  }
-  .card.side.show {
-    transform: translateY(-50%) translateX(0);
-  }
-
   .card .rule {
     height: 1px;
-    margin: 4px auto 16px;
+    margin: 2px auto 12px;
     width: 62%;
     background: linear-gradient(90deg, transparent, rgba(245, 213, 138, 0.65), transparent);
+    flex: none;
   }
 
   .card h1 {
-    margin: 0 0 4px;
-    font-size: clamp(1.35rem, 4.6vw, 1.85rem);
+    margin: 0;
+    font-size: clamp(1.3rem, 4.8vw, 1.8rem);
     font-weight: normal;
     letter-spacing: 0.03em;
     color: var(--gold);
     text-shadow: 0 0 24px rgba(245, 213, 138, 0.25);
+    flex: none;
   }
 
   .card .eyebrow {
-    margin: 0 0 14px;
+    margin: 2px 0 10px;
     font-family: 'Segoe UI', system-ui, sans-serif;
-    font-size: 0.68rem;
+    font-size: 0.66rem;
     font-weight: 600;
     letter-spacing: 0.34em;
     text-transform: uppercase;
     color: var(--ink-dim);
+    flex: none;
   }
 
   .card .message {
     margin: 0;
-    font-size: clamp(0.95rem, 3.6vw, 1.05rem);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    font-size: clamp(0.92rem, 3.5vw, 1.02rem);
     line-height: 1.75;
     color: var(--ink);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(245, 213, 138, 0.4) transparent;
+    padding: 2px 4px;
   }
 
   .card .signature {
-    margin: 16px 0 18px;
+    margin: 10px 0 12px;
     font-style: italic;
-    font-size: 1.02rem;
+    font-size: 1rem;
     color: var(--gold);
+    flex: none;
   }
 
   .reply-btn {
+    align-self: center;
     min-width: 44px;
     min-height: 44px;
     padding: 12px 30px;
@@ -243,11 +341,31 @@
     cursor: pointer;
     box-shadow: 0 6px 22px rgba(233, 193, 105, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
     transition: transform 0.18s ease, box-shadow 0.18s ease;
+    flex: none;
   }
 
   .reply-btn:hover { transform: translateY(-1px); box-shadow: 0 9px 26px rgba(233, 193, 105, 0.45), inset 0 1px 0 rgba(255,255,255,0.5); }
   .reply-btn:active { transform: translateY(1px); }
   .reply-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+  /* wide screens: two-column composition in MESSAGE state */
+  .card.side {
+    left: auto;
+    right: calc(4vw + var(--safe-right));
+    top: 50%;
+    bottom: auto;
+    width: min(430px, 32vw);
+    max-height: 74vh;
+    transform: translateY(-50%) translateX(28px);
+  }
+  .card.side.show {
+    transform: translateY(-50%) translateX(0);
+  }
+
+  @media (min-width: 840px) and (min-aspect-ratio: 4/5) {
+    body[data-state="message"] .tree-wrap { left: 26%; top: 50%; height: min(74vh, 640px); }
+    body[data-state="tree"] .tree-wrap { left: 50%; top: 44%; }
+  }
 
   /* ---------- icon button (mute) ---------- */
 
@@ -431,19 +549,98 @@
   }
 </style>
 </head>
-<body>
+<body data-state="intro">
 
 <canvas id="sceneBg" aria-hidden="true"></canvas>
 <canvas id="scene" aria-hidden="true"></canvas>
 
-<!-- Stage 1: intro text and tappable gift -->
+<!-- SVG Christmas tree (built once at init) -->
+<div id="treeWrap" class="tree-wrap">
+  <svg id="treeSvg" viewBox="0 0 320 430" role="img" aria-label="Decorated Christmas tree"></svg>
+</div>
+
+<!-- SVG gift -->
+<div id="giftWrap" class="gift-wrap">
+  <svg id="giftSvg" viewBox="0 0 220 170" aria-hidden="true">
+    <defs>
+      <linearGradient id="gFront" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#7c1120"/>
+        <stop offset="0.45" stop-color="#c02a44"/>
+        <stop offset="1" stop-color="#8f1430"/>
+      </linearGradient>
+      <linearGradient id="gSide" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#5c0c1a"/>
+        <stop offset="1" stop-color="#3a0710"/>
+      </linearGradient>
+      <linearGradient id="gLid" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#8f1430"/>
+        <stop offset="0.5" stop-color="#c2374e"/>
+        <stop offset="1" stop-color="#7c1120"/>
+      </linearGradient>
+      <linearGradient id="gLidTop" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d8445c"/>
+        <stop offset="1" stop-color="#8f1430"/>
+      </linearGradient>
+      <linearGradient id="gRibbon" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#b98f3e"/>
+        <stop offset="0.5" stop-color="#ffe9b0"/>
+        <stop offset="1" stop-color="#caa24a"/>
+      </linearGradient>
+      <linearGradient id="gRibbonV" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffe9b0"/>
+        <stop offset="1" stop-color="#caa24a"/>
+      </linearGradient>
+      <radialGradient id="gBow" cx="0.5" cy="0.4" r="0.7">
+        <stop offset="0" stop-color="#fff0c4"/>
+        <stop offset="0.6" stop-color="#f5d58a"/>
+        <stop offset="1" stop-color="#c79a45"/>
+      </radialGradient>
+    </defs>
+
+    <!-- soft shadow -->
+    <ellipse cx="112" cy="152" rx="76" ry="11" fill="rgba(3,7,22,0.4)"/>
+    <ellipse cx="112" cy="150" rx="52" ry="7" fill="rgba(3,7,22,0.35)"/>
+
+    <!-- body: front + right side -->
+    <g id="giftBody">
+      <path d="M48,84 L48,136 Q48,140 52,140 L168,140 Q172,140 172,136 L172,84 Z" fill="url(#gFront)"/>
+      <path d="M172,84 L186,76 L186,128 L172,136 Z" fill="url(#gSide)"/>
+      <path d="M48,84 L172,84 L186,76 L62,76 Z" fill="#a81f3a" opacity="0.55"/>
+      <rect x="106" y="84" width="13" height="56" fill="url(#gRibbonV)"/>
+      <rect x="186" y="82" width="4" height="48" fill="#b98f3e" opacity="0.7"/>
+      <path d="M52,88 L52,134" stroke="rgba(255,220,180,0.25)" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+
+    <!-- lid (animated) -->
+    <g id="giftLid">
+      <path d="M42,52 L42,78 Q42,82 46,82 L174,82 Q178,82 178,78 L178,52 Z" fill="url(#gLid)"/>
+      <path d="M178,52 L192,45 L192,73 L178,80 Z" fill="url(#gSide)"/>
+      <path d="M42,52 L178,52 L192,45 L56,45 Z" fill="url(#gLidTop)"/>
+      <rect x="104" y="45" width="14" height="37" fill="url(#gRibbonV)"/>
+      <path d="M178,56 L178,76" stroke="rgba(255,220,180,0.2)" stroke-width="1.4"/>
+    </g>
+
+    <!-- bow (animated) -->
+    <g id="giftBow">
+      <path d="M110,46 C96,30 74,32 72,44 C70,56 88,58 110,48 Z" fill="url(#gBow)" stroke="#a97f36" stroke-width="1"/>
+      <path d="M110,46 C124,30 146,32 148,44 C150,56 132,58 110,48 Z" fill="url(#gBow)" stroke="#a97f36" stroke-width="1"/>
+      <path d="M104,44 C100,34 96,28 92,24 L96,20 C102,25 108,32 112,40 Z" fill="url(#gBow)" stroke="#a97f36" stroke-width="0.8"/>
+      <path d="M116,44 C120,34 124,28 128,24 L124,20 C118,25 112,32 108,40 Z" fill="url(#gBow)" stroke="#a97f36" stroke-width="0.8"/>
+      <ellipse cx="110" cy="46" rx="9" ry="7" fill="#e9c169" stroke="#a97f36" stroke-width="1"/>
+      <path d="M106,50 C100,62 96,70 94,78 L100,80 C103,71 107,62 111,54 Z" fill="url(#gBow)" stroke="#a97f36" stroke-width="0.8"/>
+      <path d="M114,50 C120,62 124,70 126,78 L120,80 C117,71 113,62 109,54 Z" fill="url(#gBow)" stroke="#a97f36" stroke-width="0.8"/>
+    </g>
+  </svg>
+</div>
+
+<!-- intro text + tap target -->
 <div id="stage" class="stage">
   <p id="introLine" class="intro-line"></p>
   <p id="tapHint" class="tap-hint">Tap to unwrap your gift</p>
 </div>
 <button id="giftBtn" type="button" aria-label="Open the Christmas gift"></button>
 
-<!-- Stage 3: greeting card -->
+<!-- greeting card -->
 <section id="card" class="card" aria-live="polite" hidden>
   <h1 id="cardTitle"></h1>
   <div class="rule" aria-hidden="true"></div>
@@ -453,7 +650,7 @@
   <button id="replyBtn" class="reply-btn" type="button">Reply</button>
 </section>
 
-<!-- Music control -->
+<!-- music control -->
 <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute music" aria-pressed="false">
   <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/>
@@ -525,21 +722,19 @@
 'use strict';
 
 /* ============================================================
-   Christmas gift — single-file cinematic experience.
-   Layered canvas scene + synthesized Web Audio score.
+   Christmas gift — single-file experience (V3 visual foundation).
+   Illustrated SVG gift + tree, canvas winter backdrop, Web Audio.
+   Experience states: intro -> opening -> tree -> message.
    ============================================================ */
 
 // ---------- tiny helpers ----------
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const lerp = (a, b, t) => a + (b - a) * t;
 const rand = (a, b) => a + Math.random() * (b - a);
 const smooth = (t) => t * t * (3 - 2 * t);
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-const easeOutBack = (t) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
-// deterministic PRNG so the tree looks identical across resizes
 function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -570,7 +765,6 @@ function safeDecodeURIComponent(s) {
   try { return decodeURIComponent(s); } catch (e) { return s; }
 }
 
-// UTF-8 safe base64url <-> string (TextEncoder/TextDecoder, no raw btoa on unicode)
 function bytesToBase64Url(bytes) {
   let bin = '';
   const CHUNK = 0x8000;
@@ -639,34 +833,69 @@ function readGiftParams() {
   applyGiftData(q ? safeDecodeURIComponent(q).slice(0, MAX_NAME) : '', 'Deliver', '');
 }
 
-// ---------- view routing ----------
+// ---------- experience states ----------
 
 const stageEl = $('stage');
 const giftBtn = $('giftBtn');
+const giftWrap = $('giftWrap');
+const giftLid = $('giftLid');
+const giftBow = $('giftBow');
+const treeWrap = $('treeWrap');
 const cardEl = $('card');
 const makerEl = $('maker');
 
+// intro | opening | tree | message
+let expState = 'intro';
+
+function setState(s) {
+  expState = s;
+  document.body.dataset.state = s;
+}
+
+let cardMode = 'bottom';
+
+function computeLayout() {
+  const wide = W >= 840 && W > H * 1.02;
+  cardMode = wide ? 'side' : 'bottom';
+  cardEl.classList.toggle('side', wide);
+  cardEl.classList.toggle('bottom', !wide);
+  giftPos.x = Math.round(W * 0.5);
+  giftPos.y = Math.round(H * 0.56);
+  giftWrap.style.left = giftPos.x + 'px';
+  giftWrap.style.top = giftPos.y + 'px';
+  positionGiftButton();
+}
+
 function positionGiftButton() {
-  const x = Math.round(W * 0.5);
-  const y = Math.round(H * 0.585);
-  giftBtn.style.left = x + 'px';
-  giftBtn.style.top = y + 'px';
+  const size = Math.min(250, Math.min(W, H) * 0.62);
+  giftBtn.style.width = size + 'px';
+  giftBtn.style.height = size + 'px';
+  giftBtn.style.left = giftPos.x + 'px';
+  giftBtn.style.top = giftPos.y + 'px';
+  const gw = Math.min(230, W * 0.58);
+  const gh = gw * 170 / 220;
+  $('tapHint').style.top = Math.round(giftPos.y + gh / 2 + 30) + 'px';
 }
 
 function showGiftView() {
   makerEl.hidden = true;
-  if (stage === 'closed') {
+  $('muteBtn').style.display = '';
+  if (expState === 'intro') {
     stageEl.classList.remove('gone');
     giftBtn.classList.remove('gone');
   } else {
-    // gift already opened — keep the intro and tap target hidden so they
-    // can't block the greeting card, and restore the card itself
+    // experience already in progress — restore whatever stage we left
     stageEl.classList.add('gone');
     giftBtn.classList.add('gone');
-    cardEl.hidden = false;
-    cardEl.classList.add('show');
+    if (expState === 'tree') treeWrap.classList.add('revealed');
+    if (expState === 'message' || expState === 'tree') {
+      // card belongs to the message state only
+      if (expState === 'message') {
+        cardEl.hidden = false;
+        cardEl.classList.add('show');
+      }
+    }
   }
-  $('muteBtn').style.display = '';
 }
 
 function showMakerView() {
@@ -690,66 +919,28 @@ function route() {
 
 window.addEventListener('hashchange', route);
 
-// ---------- canvas scene ----------
+// ---------- canvas backdrop (sky, moon, stars, silhouettes, ground) ----------
 
 const canvas = $('scene');
 const ctx = canvas.getContext('2d');
 const bgCanvas = $('sceneBg');
 const bgCanvasCtx = bgCanvas.getContext('2d');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const K = reducedMotion ? 0.38 : 1; // cinematic sequence time-scale
+const K = reducedMotion ? 0.38 : 1;
 
 let W = 0, H = 0, DPR = 1;
 
-// static background layer (sky, moon, haze, silhouettes, snow ground)
 const bgLayer = document.createElement('canvas');
 const bgCtx = bgLayer.getContext('2d');
 
-// the bottom canvas holds static content; once the gift is open the
-// fully-revealed world (sky + tree) is baked into it once — no per-frame
-// fullscreen blits are needed afterwards.
-let worldBaked = false;
-
-// low-res prerendered vignette (cheap fullscreen blit per frame)
 const vignetteLayer = document.createElement('canvas');
 const vignetteCtx = vignetteLayer.getContext('2d');
 
-function renderVignette() {
-  vignetteLayer.width = Math.max(2, Math.round(W / 4));
-  vignetteLayer.height = Math.max(2, Math.round(H / 4));
-  const c = vignetteCtx;
-  c.clearRect(0, 0, vignetteLayer.width, vignetteLayer.height);
-  const vg = c.createRadialGradient(
-    vignetteLayer.width / 2, vignetteLayer.height * 0.45,
-    Math.min(W, H) * 0.35 / 4, vignetteLayer.width / 2, vignetteLayer.height * 0.55,
-    Math.max(W, H) * 0.78 / 4);
-  vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, 'rgba(3,8,24,0.4)');
-  c.fillStyle = vg;
-  c.fillRect(0, 0, vignetteLayer.width, vignetteLayer.height);
-}
-
-function bakeWorld() {
-  bgCanvasCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  bgCanvasCtx.drawImage(bgLayer, 0, 0, W, H);
-  bgCanvasCtx.drawImage(treeLayer, 0, 0, W, H);
-  worldBaked = true;
-}
-
-// static decorated tree layer (branches, needles, snow, baubles, garland wires)
-const treeLayer = document.createElement('canvas');
-const treeCtx = treeLayer.getContext('2d');
-
-// ---------- palette ----------
 const COL = {
   skyTop: '#050c1f', skyMid: '#0a1c3d', skyLow: '#14305e', horizon: '#1d4179',
-  moon: '#fdf3d0', gold: '#f5d58a', goldDeep: '#d9b25f',
-  red: '#a81932', redDeep: '#6e0f24',
-  emerald: '#075b40', emeraldMid: '#0d6b42', emeraldDark: '#0a4d33',
-  foliageTip: '#2fae6a', snow: '#f4f8ff', trunk: '#4a2c17'
+  moon: '#fdf3d0', gold: '#f5d58a'
 };
 
-// ---------- stars ----------
 const stars = [];
 for (let i = 0; i < 130; i++) {
   stars.push({
@@ -759,7 +950,7 @@ for (let i = 0; i < 130; i++) {
   });
 }
 
-// ---------- snowfall: three depth layers, ~140 flakes ----------
+// snowfall: three depth layers, ~140 flakes
 const flakes = [];
 const FLAKE_LAYERS = [
   { n: 45, rMin: 0.7, rMax: 1.4, aMin: 0.25, aMax: 0.5, vMin: 14, vMax: 30, swayMin: 5, swayMax: 12 },
@@ -777,10 +968,10 @@ for (const L of FLAKE_LAYERS) {
   }
 }
 
-// ---------- particles (golden magic + fireworks) ----------
-const sparks = [];       // opening magic
-const embers = [];       // idle gift embers
-const fireworks = [];    // reveal bursts
+// particles
+const sparks = [];
+const embers = [];
+const fireworks = [];
 const FW_COLORS = ['#f5d58a', '#e8b64c', '#a81932', '#f2ead8', '#ffd98a'];
 const MAX_SPARKS = 320;
 
@@ -819,8 +1010,7 @@ function spawnFirework(x, y) {
     const a = (i / n) * Math.PI * 2 + rand(-0.06, 0.06);
     const v = rand(60, 150) * (reducedMotion ? 0.7 : 1);
     fireworks.push({
-      x, y,
-      px: x, py: y,
+      x, y, px: x, py: y,
       vx: Math.cos(a) * v, vy: Math.sin(a) * v,
       life: 1, decay: rand(0.55, 0.85),
       r: rand(1, 2.1), c: Math.random() < 0.7 ? col : col2,
@@ -829,150 +1019,15 @@ function spawnFirework(x, y) {
   }
 }
 
-// ---------- gift + tree metrics ----------
-let tree = { cx: 0, baseY: 0, h: 0, w: 0 };
 let giftPos = { x: 0, y: 0 };
-let cardMode = 'bottom';
-
-function computeLayout() {
-  const wide = W >= 840 && W > H * 1.02;
-  cardMode = wide ? 'side' : 'bottom';
-  cardEl.classList.toggle('side', wide);
-  cardEl.classList.toggle('bottom', !wide);
-
-  if (wide) {
-    tree = { cx: W * 0.40, baseY: H * 0.895, h: H * 0.74, w: Math.min(W * 0.30, H * 0.52) };
-    cardEl.style.maxHeight = '76vh';
-  } else {
-    // mobile/portrait: raised horizon, tree crown above the card zone;
-    // lower drooping branches fall behind the frosted card (depth, not overlap)
-    tree = { cx: W * 0.5, baseY: H * 0.685, h: H * 0.44, w: Math.min(W * 0.85, H * 0.42) };
-    cardEl.style.maxHeight = Math.min(H * 0.36, 300) + 'px';
-  }
-  giftPos = { x: W * 0.5, y: H * 0.585 };
-  positionGiftButton();
-}
-
-// ---------- tree geometry (precomputed, deterministic) ----------
-let treeBranches = [];   // {pts, w0, shade, snow}
-let treeNeedles = [];    // {x1,y1,x2,y2,a}
-let treeLights = [];     // {x,y,group,phase,r}
-let treeBaubles = [];    // {x,y,r,c,hi}
-let garlandWires = [];   // arrays of points for static draw
 let silhouetteTrees = [];
-
-function buildTreeGeometry() {
-  const rng = mulberry32(20261225);
-  const { cx, baseY, h, w } = tree;
-  treeBranches = []; treeNeedles = []; treeLights = []; treeBaubles = []; garlandWires = [];
-
-  const WHORLS = 4;
-  for (let wi = 0; wi < WHORLS; wi++) {
-    const f = wi / (WHORLS - 1);                    // 0 bottom -> 1 top
-    const attachY = baseY - h * (0.02 + f * 0.86);
-    const halfW = w * (0.5 - f * 0.34) * (wi === WHORLS - 1 ? 0.4 : 1);
-    const drop = h * (0.16 - f * 0.05);
-    const n = wi === WHORLS - 1 ? 7 : 11 + wi * 2;
-    const layerShade = wi; // 0 bottom(front) .. 3 top(back)
-
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1);
-      const side = t < 0.5 ? -1 : 1;
-      const ft = side < 0 ? t * 2 : (t - 0.5) * 2; // 0 inner -> 1 outer per side
-      const ang = ft * 1.15;                        // spread
-      const len = halfW * (0.55 + rng() * 0.5) * (1 - f * 0.25);
-      const sx = cx + (rng() - 0.5) * w * 0.05;
-      const sy = attachY + rng() * h * 0.015;
-      const ex = sx + side * Math.cos(ang * 0.55) * len * (0.75 + rng() * 0.3);
-      const ey = sy + Math.sin(ang) * len * 0.55 + drop * (0.5 + rng() * 0.7);
-      const c1x = sx + side * len * 0.4, c1y = sy - len * 0.28;
-      const c2x = ex - side * len * 0.18, c2y = ey - len * 0.12;
-      const bw = Math.max(4, w * 0.028 * (1 - f * 0.5) * (0.7 + rng() * 0.5));
-      const shade = 0.75 + rng() * 0.5 - layerShade * 0.12;
-      treeBranches.push({ sx, sy, c1x, c1y, c2x, c2y, ex, ey, bw, shade, f, rng: rng() });
-
-      // needle strokes along upper edge
-      const nn = 3 + Math.floor(rng() * 3);
-      for (let k = 0; k < nn; k++) {
-        const u = 0.25 + rng() * 0.6;
-        const bx = bez(u, sx, c1x, c2x, ex), by = bez(u, sy, c1y, c2y, ey);
-        const tx = bez(Math.min(1, u + 0.08), sx, c1x, c2x, ex);
-        const ty = bez(Math.min(1, u + 0.08), sy, c1y, c2y, ey) - rng() * 7;
-        treeNeedles.push({ x1: bx, y1: by - 2, x2: tx, y2: ty, a: 0.25 + rng() * 0.3 });
-      }
-
-      // snow dusting on some branches
-      if (rng() < 0.4) {
-        treeBranches[treeBranches.length - 1].snow = true;
-      }
-
-      // fairy light point near branch tip underside
-      if (rng() < 0.8) {
-        const u = 0.55 + rng() * 0.4;
-        treeLights.push({
-          x: bez(u, sx, c1x, c2x, ex) + (rng() - 0.5) * 8,
-          y: bez(u, sy, c1y, c2y, ey) + 3 + rng() * 7,
-          group: Math.floor(rng() * 3),
-          phase: rng() * Math.PI * 2,
-          r: rand(1.1, 2.0)
-        });
-      }
-    }
-
-    // garland swag across this whorl
-    if (wi < WHORLS - 1) {
-      const gw = halfW * 1.5;
-      const gy = attachY - h * 0.10;
-      const pts = [];
-      for (let k = 0; k <= 16; k++) {
-        const u = k / 16;
-        pts.push({
-          x: cx - gw / 2 + gw * u,
-          y: gy + Math.sin(u * Math.PI) * h * 0.035 + rng() * 3
-        });
-      }
-      garlandWires.push(pts);
-      for (let k = 2; k < 15; k += 2) {
-        treeLights.push({
-          x: pts[k].x, y: pts[k].y + 3,
-          group: (k + wi) % 3, phase: rng() * 6.28, r: 1.6
-        });
-      }
-    }
-
-    // baubles on lower whorls
-    if (wi >= 1) {
-      const nb = 5 + wi * 2;
-      for (let k = 0; k < nb; k++) {
-        const br = treeBranches[Math.floor(rng() * treeBranches.length)];
-        const u = 0.4 + rng() * 0.4;
-        treeBaubles.push({
-          x: bez(u, br.sx, br.c1x, br.c2x, br.ex),
-          y: bez(u, br.sy, br.c1y, br.c2y, br.ey) + rand(4, 12),
-          r: rand(3.4, 6),
-          c: ['#f5d58a', COL.red, '#f2ead8', '#e8b64c'][Math.floor(rng() * 4)],
-          string: true
-        });
-      }
-    }
-  }
-
-  // top star position stored implicitly via tree metrics
-}
-
-function bez(u, p0, p1, p2, p3) {
-  const v = 1 - u;
-  return v * v * v * p0 + 3 * v * v * u * p1 + 3 * v * u * u * p2 + u * u * u * p3;
-}
-
-// ---------- static background ----------
 
 function buildSilhouettes() {
   const rng = mulberry32(777);
   silhouetteTrees = [];
-  const gy = cardMode === 'bottom' ? H * 0.63 : H * 0.71;
+  const gy = cardMode === 'bottom' ? H * 0.68 : H * 0.74;
   for (let x = -10; x < W + 20; x += rand(26, 60)) {
-    const th = rand(H * 0.05, H * 0.13);
+    const th = rand(H * 0.045, H * 0.11);
     const tw = th * rand(0.32, 0.45);
     silhouetteTrees.push({ x, y: gy + rand(-4, 8), w: tw, h: th, tiers: 3 });
   }
@@ -984,7 +1039,6 @@ function renderBackground() {
   bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const c = bgCtx;
 
-  // sky gradient
   const sky = c.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, COL.skyTop);
   sky.addColorStop(0.42, COL.skyMid);
@@ -994,7 +1048,6 @@ function renderBackground() {
   c.fillStyle = sky;
   c.fillRect(0, 0, W, H);
 
-  // atmospheric haze patches
   const haze = [
     [W * 0.25, H * 0.3, W * 0.5, 'rgba(90,130,200,0.07)'],
     [W * 0.8, H * 0.22, W * 0.45, 'rgba(140,170,230,0.06)'],
@@ -1007,7 +1060,6 @@ function renderBackground() {
     c.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  // moon + halo
   const mx = W * 0.80, my = H * 0.15, mr = Math.min(W, H) * 0.052;
   const halo = c.createRadialGradient(mx, my, mr * 0.3, mx, my, mr * 5.5);
   halo.addColorStop(0, 'rgba(253,243,208,0.30)');
@@ -1022,13 +1074,11 @@ function renderBackground() {
     .forEach(cr => {
       c.beginPath(); c.arc(mx + cr[0] * mr, my + cr[1] * mr, cr[2] * mr, 0, Math.PI * 2); c.fill();
     });
-  // moon halo ring
   c.strokeStyle = 'rgba(253,243,208,0.16)';
   c.lineWidth = 1.5;
   c.beginPath(); c.arc(mx, my, mr * 1.7, 0, Math.PI * 2); c.stroke();
 
-  // distant pine silhouettes
-  const gy = H * (cardMode === 'bottom' ? 0.66 : 0.72);
+  const gy = cardMode === 'bottom' ? H * 0.70 : H * 0.76;
   c.fillStyle = 'rgba(8,20,42,0.85)';
   for (const s of silhouetteTrees) {
     for (let k = 0; k < s.tiers; k++) {
@@ -1043,7 +1093,6 @@ function renderBackground() {
     }
     c.fillRect(s.x - s.w * 0.06, s.y - 2, s.w * 0.12, s.h * 0.12);
   }
-  // second, lighter silhouette row for depth
   c.fillStyle = 'rgba(16,32,64,0.6)';
   for (let x = -10; x < W + 20; x += rand(50, 90)) {
     const th = rand(H * 0.03, H * 0.07);
@@ -1054,8 +1103,7 @@ function renderBackground() {
     c.closePath(); c.fill();
   }
 
-  // snow ground
-  const groundTop = cardMode === 'bottom' ? H * 0.665 : H * 0.78;
+  const groundTop = cardMode === 'bottom' ? H * 0.71 : H * 0.80;
   const gg = c.createLinearGradient(0, groundTop - H * 0.05, 0, H);
   gg.addColorStop(0, '#33518c');
   gg.addColorStop(0.18, '#5d74a4');
@@ -1070,14 +1118,12 @@ function renderBackground() {
   c.closePath();
   c.fill();
 
-  // moonlit sheen on snow
   const sheen = c.createRadialGradient(mx, H * 0.85, 0, mx, H * 0.85, W * 0.4);
   sheen.addColorStop(0, 'rgba(220,230,250,0.16)');
   sheen.addColorStop(1, 'rgba(220,230,250,0)');
   c.fillStyle = sheen;
   c.fillRect(0, groundTop - H * 0.05, W, H - groundTop + H * 0.05);
 
-  // static snow sparkles
   const rng = mulberry32(42);
   c.fillStyle = 'rgba(255,255,255,0.5)';
   for (let i = 0; i < 130; i++) {
@@ -1088,128 +1134,183 @@ function renderBackground() {
   c.globalAlpha = 1;
 }
 
-// ---------- static tree ----------
-
-function branchPath(c, b) {
-  c.beginPath();
-  c.moveTo(b.sx, b.sy);
-  c.quadraticCurveTo(b.c1x, b.c1y, b.ex, b.ey);
-  // return edge offset for tapered blade
-  c.quadraticCurveTo(b.c2x, b.c2y, b.sx, b.sy + b.bw * 0.8);
-  c.closePath();
+function renderVignette() {
+  vignetteLayer.width = Math.max(2, Math.round(W / 4));
+  vignetteLayer.height = Math.max(2, Math.round(H / 4));
+  const c = vignetteCtx;
+  c.clearRect(0, 0, vignetteLayer.width, vignetteLayer.height);
+  const vg = c.createRadialGradient(
+    vignetteLayer.width / 2, vignetteLayer.height * 0.45,
+    Math.min(W, H) * 0.35 / 4, vignetteLayer.width / 2, vignetteLayer.height * 0.55,
+    Math.max(W, H) * 0.78 / 4);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(3,8,24,0.4)');
+  c.fillStyle = vg;
+  c.fillRect(0, 0, vignetteLayer.width, vignetteLayer.height);
 }
 
-function renderTreeStatic() {
-  treeLayer.width = Math.round(W * DPR);
-  treeLayer.height = Math.round(H * DPR);
-  const c = treeCtx;
-  c.setTransform(DPR, 0, 0, DPR, 0, 0);
-  c.clearRect(0, 0, W, H);
+// ---------- SVG Christmas tree (generated, deterministic) ----------
 
-  const { cx, baseY, h, w } = tree;
+function buildTreeSVG() {
+  const svg = $('treeSvg');
+  const rng = mulberry32(20261225);
+  const cx = 160;
 
-  // trunk
-  const trunkW = w * 0.07;
-  const tg = c.createLinearGradient(cx - trunkW, 0, cx + trunkW, 0);
-  tg.addColorStop(0, '#2e1a0d');
-  tg.addColorStop(0.5, COL.trunk);
-  tg.addColorStop(1, '#33200f');
-  c.fillStyle = tg;
-  c.beginPath();
-  c.moveTo(cx - trunkW * 0.7, baseY + 4);
-  c.lineTo(cx - trunkW * 0.45, baseY - h * 0.10);
-  c.lineTo(cx + trunkW * 0.45, baseY - h * 0.10);
-  c.lineTo(cx + trunkW * 0.7, baseY + 4);
-  c.closePath();
-  c.fill();
+  const tiers = [
+    { top: 44, hw: 56, base: 160 },
+    { top: 112, hw: 92, base: 248 },
+    { top: 192, hw: 126, base: 338 },
+    { top: 278, hw: 154, base: 404 }
+  ];
+  const foliage = ['#0d5a3c', '#0a4d33', '#075b40', '#064a33'];
+  const foliageDark = ['#083a28', '#06331f', '#052a1c', '#04241a'];
+  const branchCols = ['#0b3d29', '#0e4a33', '#11573c', '#146545'];
 
-  // branches: draw top (back) whorls first so lower ones overlap
-  const sorted = [...treeBranches].sort((a, b) => b.f - a.f || a.shade - b.shade);
-  for (const b of sorted) {
-    const g = c.createLinearGradient(b.sx, b.sy, b.ex, b.ey);
-    const base = b.shade;
-    g.addColorStop(0, shadeColor(COL.emeraldDark, base * 0.75));
-    g.addColorStop(0.55, shadeColor(COL.emeraldMid, base));
-    g.addColorStop(1, shadeColor(COL.emerald, base * 1.05));
-    c.fillStyle = g;
-    branchPath(c, b);
-    c.fill();
-    c.strokeStyle = 'rgba(4,26,16,0.5)';
-    c.lineWidth = 1;
-    c.stroke();
+  let body = '';
+
+  // tiers, back (top) to front (bottom) so lower foliage overlaps
+  for (let ti = 3; ti >= 0; ti--) {
+    const tr = tiers[ti];
+    const l = cx - tr.hw, r = cx + tr.hw;
+    const midY = (tr.top + tr.base) / 2;
+    const wob = (rng() - 0.5) * 10;
+    body += `<path d="M${l},${tr.base} C${l + 10},${midY} ${cx - tr.hw * 0.5},${tr.top + 26 + wob} ${cx},${tr.top} ` +
+      `C${cx + tr.hw * 0.5},${tr.top + 26 - wob} ${r - 10},${midY} ${r},${tr.base} ` +
+      `Q${cx},${tr.base + 16} ${l},${tr.base} Z" fill="url(#fol${ti})"/>`;
   }
 
-  // needle texture strokes
-  c.lineCap = 'round';
-  for (const n of treeNeedles) {
-    c.strokeStyle = `rgba(120,220,160,${n.a})`;
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(n.x1, n.y1);
-    c.lineTo(n.x2, n.y2);
-    c.stroke();
-  }
+  // branch strokes + highlights + lights + ornaments per tier (front to back draw ok)
+  const lights = [];
+  const ornColors = ['url(#ornGold)', 'url(#ornRed)', 'url(#ornIvory)'];
+  const ornaments = [];
 
-  // snow dusting along some branch tops
-  c.strokeStyle = 'rgba(240,246,255,0.55)';
-  c.lineWidth = 2;
-  for (const b of treeBranches) {
-    if (!b.snow) continue;
-    c.beginPath();
-    c.moveTo(b.sx + (b.ex - b.sx) * 0.15, b.sy + (b.ey - b.sy) * 0.15 - b.bw * 0.4);
-    c.quadraticCurveTo(
-      b.sx + (b.c1x - b.sx) * 0.4 + (b.ex - b.sx) * 0.3,
-      b.sy + (b.c1y - b.sy) * 0.4 + (b.ey - b.sy) * 0.3 - b.bw,
-      b.ex, b.ey - b.bw * 0.3);
-    c.stroke();
-  }
-
-  // garland wires
-  c.strokeStyle = 'rgba(245,213,138,0.4)';
-  c.lineWidth = 1.4;
-  for (const pts of garlandWires) {
-    c.beginPath();
-    c.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
-    c.stroke();
-  }
-
-  // baubles (static; glint comes from lights)
-  for (const b of treeBaubles) {
-    if (b.string) {
-      c.strokeStyle = 'rgba(240,246,255,0.5)';
-      c.lineWidth = 1;
-      c.beginPath(); c.moveTo(b.x, b.y - b.r * 1.4); c.lineTo(b.x, b.y - b.r * 0.4); c.stroke();
+  for (let ti = 0; ti < tiers.length; ti++) {
+    const tr = tiers[ti];
+    const nBranch = 9 + ti * 3;
+    for (let i = 0; i < nBranch; i++) {
+      const side = i % 2 ? 1 : -1;
+      const sx = cx + side * rng() * tr.hw * 0.14;
+      const sy = tr.base - rng() * 30;
+      const spread = 0.5 + rng() * 0.45;
+      const ex = cx + side * tr.hw * spread;
+      const ey = tr.top + (tr.base - tr.top) * (0.3 + rng() * 0.45);
+      const c1x = sx + (ex - sx) * 0.45 + side * rng() * 12;
+      const c1y = sy + (ey - sy) * 0.4 - rng() * 16;
+      const w = 2 + rng() * 1.8;
+      const o = 0.35 + rng() * 0.3;
+      body += `<path d="M${sx.toFixed(1)},${sy.toFixed(1)} Q${c1x.toFixed(1)},${c1y.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" ` +
+        `stroke="${branchCols[ti]}" stroke-width="${w.toFixed(1)}" fill="none" stroke-linecap="round" opacity="${o.toFixed(2)}"/>`;
+      // a few needle ticks on some branches
+      if (rng() < 0.4) {
+        const u = 0.4 + rng() * 0.3;
+        const bx = sx + (ex - sx) * u, by = sy + (ey - sy) * u;
+        body += `<path d="M${bx.toFixed(1)},${by.toFixed(1)} l${(side * 5).toFixed(1)},${(-4 - rng() * 5).toFixed(1)}" ` +
+          `stroke="${branchCols[ti]}" stroke-width="1" opacity="0.3" stroke-linecap="round"/>`;
+      }
     }
-    const g = c.createRadialGradient(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.15, b.x, b.y, b.r);
-    g.addColorStop(0, lighten(b.c, 0.45));
-    g.addColorStop(0.5, b.c);
-    g.addColorStop(1, shadeColor(b.c, 0.55));
-    c.fillStyle = g;
-    c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgba(255,255,255,0.75)';
-    c.beginPath(); c.arc(b.x - b.r * 0.32, b.y - b.r * 0.34, b.r * 0.18, 0, Math.PI * 2); c.fill();
+    // top-edge highlight strokes
+    for (let i = 0; i < 7; i++) {
+      const u = 0.15 + i * 0.12 + rng() * 0.04;
+      const hx = cx - tr.hw * 0.8 + tr.hw * 1.6 * u;
+      const hy = tr.top + (tr.base - tr.top) * (0.12 + u * 0.5) - rng() * 6;
+      body += `<path d="M${(hx - 7).toFixed(1)},${hy.toFixed(1)} Q${hx.toFixed(1)},${(hy - 7).toFixed(1)} ${(hx + 7).toFixed(1)},${hy.toFixed(1)}" ` +
+        `stroke="#2fae6a" stroke-width="1.8" fill="none" stroke-linecap="round" opacity="0.35"/>`;
+    }
+
+    // fairy lights along the lower foliage of each tier
+    const nL = 16 + ti * 4;
+    for (let i = 0; i < nL; i++) {
+      const lx0 = cx + (rng() - 0.5) * 2 * tr.hw * 0.9;
+      const ly = tr.top + (tr.base - tr.top) * (0.5 + rng() * 0.45);
+      // clamp inside silhouette (triangle narrows toward top)
+      const halfAtY = tr.hw * (1 - (ly - tr.top) / (tr.base - tr.top)) * 0.94;
+      const lx = cx + clamp(lx0 - cx, -halfAtY, halfAtY);
+      lights.push({ x: lx, y: ly, g: lights.length % 3 });
+    }
+
+    // ornaments on middle tiers
+    if (ti >= 1) {
+      const nO = 4 + ti * 2;
+      for (let i = 0; i < nO; i++) {
+        const ox0 = cx + (rng() - 0.5) * 2 * tr.hw * 0.66;
+        const oy = tr.top + (tr.base - tr.top) * (0.28 + rng() * 0.42);
+        const halfAtY = tr.hw * (1 - (oy - tr.top) / (tr.base - tr.top)) * 0.88;
+        const ox = cx + clamp(ox0 - cx, -halfAtY, halfAtY);
+        ornaments.push({ x: ox, y: oy, r: 4 + rng() * 3.6, c: ornColors[Math.floor(rng() * 3)] });
+      }
+    }
   }
+
+  // garland swags on the two lower tiers
+  for (const ti of [1, 2]) {
+    const tr = tiers[ti];
+    const gy = tr.base - tr.hw * 0.22;
+    const gw = tr.hw * 0.78;
+    body += `<path d="M${cx - gw},${gy} Q${cx},${gy + tr.hw * 0.24} ${cx + gw},${gy}" ` +
+      `stroke="#d9b25f" stroke-width="1.6" fill="none" opacity="0.6"/>`;
+    for (let i = 0; i < 9; i++) {
+      const u = i / 8;
+      const bx = cx - gw + gw * 2 * u;
+      const by = gy + Math.sin(u * Math.PI) * tr.hw * 0.24 + 3;
+      body += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="1.9" fill="#f5d58a" opacity="0.85"/>`;
+    }
+  }
+
+  // fairy light bulbs (3 groups, CSS chase)
+  let lightsSvg = '';
+  for (const l of lights) {
+    lightsSvg += `<g class="tl g${l.g}">` +
+      `<circle cx="${l.x.toFixed(1)}" cy="${l.y.toFixed(1)}" r="6.5" fill="url(#halo${l.g})"/>` +
+      `<circle cx="${l.x.toFixed(1)}" cy="${l.y.toFixed(1)}" r="2.4" fill="${['#fff6e0', '#f5d58a', '#ffb3b3'][l.g]}"/>` +
+      `</g>`;
+  }
+
+  // ornaments
+  let ornSvg = '';
+  for (const o of ornaments) {
+    ornSvg += `<line x1="${o.x.toFixed(1)}" y1="${(o.y - o.r * 2).toFixed(1)}" x2="${o.x.toFixed(1)}" y2="${(o.y - o.r * 0.5).toFixed(1)}" stroke="rgba(240,246,255,0.55)" stroke-width="0.8"/>` +
+      `<circle cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="${o.r.toFixed(1)}" fill="${o.c}"/>` +
+      `<circle cx="${(o.x - o.r * 0.32).toFixed(1)}" cy="${(o.y - o.r * 0.34).toFixed(1)}" r="${(o.r * 0.2).toFixed(1)}" fill="rgba(255,255,255,0.8)"/>`;
+  }
+
+  // star topper
+  const starY = 30;
+  let starPts = '';
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 === 0 ? 21 : 9;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    starPts += `${(cx + Math.cos(a) * rr).toFixed(1)},${(starY + Math.sin(a) * rr).toFixed(1)} `;
+  }
+
+  // trunk + ground shadow (drawn last, in front of lowest tier)
+  const trunk =
+    `<path d="M149,416 L153,368 L167,368 L171,416 Z" fill="#4a2c17"/>` +
+    `<path d="M153,368 L167,368 L166,392 L154,392 Z" fill="#5d3a20" opacity="0.8"/>` +
+    `<ellipse cx="160" cy="419" rx="70" ry="9" fill="rgba(3,7,22,0.3)"/>`;
+
+  const defs = `
+  <defs>
+    <linearGradient id="fol0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a7a52"/><stop offset="1" stop-color="#0a4d33"/></linearGradient>
+    <linearGradient id="fol1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#146b45"/><stop offset="1" stop-color="#075b40"/></linearGradient>
+    <linearGradient id="fol2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f5c3c"/><stop offset="1" stop-color="#053d2c"/></linearGradient>
+    <linearGradient id="fol3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d5238"/><stop offset="1" stop-color="#04291c"/></linearGradient>
+    <radialGradient id="ornGold" cx="0.38" cy="0.35" r="0.75"><stop offset="0" stop-color="#fff0c4"/><stop offset="0.55" stop-color="#f5d58a"/><stop offset="1" stop-color="#b98f3e"/></radialGradient>
+    <radialGradient id="ornRed" cx="0.38" cy="0.35" r="0.75"><stop offset="0" stop-color="#ff9db0"/><stop offset="0.55" stop-color="#a81932"/><stop offset="1" stop-color="#6e0f24"/></radialGradient>
+    <radialGradient id="ornIvory" cx="0.38" cy="0.35" r="0.75"><stop offset="0" stop-color="#fffdf4"/><stop offset="0.55" stop-color="#f2ead8"/><stop offset="1" stop-color="#cbb98f"/></radialGradient>
+    <radialGradient id="halo0" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff6e0" stop-opacity="0.85"/><stop offset="1" stop-color="#fff6e0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="halo1" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f5d58a" stop-opacity="0.85"/><stop offset="1" stop-color="#f5d58a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="halo2" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffb3b3" stop-opacity="0.8"/><stop offset="1" stop-color="#ffb3b3" stop-opacity="0"/></radialGradient>
+    <radialGradient id="starGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.9"/><stop offset="0.45" stop-color="#f5d58a" stop-opacity="0.4"/><stop offset="1" stop-color="#f5d58a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="starGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.6" stop-color="#f5d58a"/><stop offset="1" stop-color="#d9a94f"/></linearGradient>
+  </defs>`;
+
+  svg.innerHTML = defs + body + lightsSvg + ornSvg +
+    `<g class="tree-star-glow"><circle cx="160" cy="${starY}" r="30" fill="url(#starGlow)"/></g>` +
+    `<polygon class="tree-star-core" points="${starPts}" fill="url(#starGold)" stroke="rgba(255,255,255,0.6)" stroke-width="1"/>` +
+    trunk;
 }
 
-// color helpers (hex -> rgb string)
-function hexRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function shadeColor(hex, f) {
-  f = clamp(f, 0.22, 1.12);
-  const [r, g, b] = hexRgb(hex);
-  const m = (v) => clamp(Math.round(v * f), 0, 255);
-  return `rgb(${m(r)},${m(g)},${m(b)})`;
-}
-function lighten(hex, f) {
-  const [r, g, b] = hexRgb(hex);
-  const m = (v) => clamp(Math.round(v + (255 - v) * f), 0, 255);
-  return `rgb(${m(r)},${m(g)},${m(b)})`;
-}
-
-// ---------- drawing: dynamic scene ----------
+// ---------- dynamic scene drawing ----------
 
 function drawStars(t) {
   for (const s of stars) {
@@ -1220,7 +1321,6 @@ function drawStars(t) {
     ctx.arc(s.x * W, s.y * H, s.r * (s.big ? 1.5 : 1), 0, Math.PI * 2);
     ctx.fill();
     if (s.big && !reducedMotion) {
-      // prominent stars get a faint cross flare
       ctx.globalAlpha = clamp(tw * 0.3, 0, 0.4);
       ctx.strokeStyle = '#e6eeff';
       ctx.lineWidth = 0.8;
@@ -1234,88 +1334,13 @@ function drawStars(t) {
   ctx.globalAlpha = 1;
 }
 
-const TREE_LIGHT_COLORS = ['#ffd166', '#ff8f8f', '#a8d8ff'];
-
-function drawTreeLights(t, lit) {
-  if (lit <= 0) return;
-  for (const l of treeLights) {
-    const speed = reducedMotion ? 0.4 : 1.1;
-    const wave = Math.sin(t * speed - l.group * 1.9 + l.phase);
-    const glow = clamp(0.35 + wave * 0.3, 0, 1) * lit;
-    ctx.globalAlpha = 0.16 * glow;
-    ctx.fillStyle = TREE_LIGHT_COLORS[l.group];
-    ctx.beginPath();
-    ctx.arc(l.x, l.y, l.r * 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = (0.35 + glow * 0.65);
-    ctx.beginPath();
-    ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-
-function drawStarTopper(t, ignite) {
-  if (ignite <= 0) return;
-  const { cx } = tree;
-  const starY = tree.baseY - tree.h - H * 0.012;
-  const pulse = reducedMotion ? 0.8 : 0.65 + 0.35 * Math.sin(t * 2.1);
-  const sr = Math.min(W, H) * 0.042 * clamp(ignite * 1.4, 0, 1);
-
-  ctx.save();
-  ctx.globalAlpha = ignite;
-  // halo
-  const sg = ctx.createRadialGradient(cx, starY, 1, cx, starY, sr * 5);
-  sg.addColorStop(0, `rgba(255,232,160,${0.6 * pulse})`);
-  sg.addColorStop(0.4, `rgba(255,220,140,${0.22 * pulse})`);
-  sg.addColorStop(1, 'rgba(255,220,140,0)');
-  ctx.fillStyle = sg;
-  ctx.fillRect(cx - sr * 5, starY - sr * 5, sr * 10, sr * 10);
-  // rays during ignition
-  if (!reducedMotion && ignite < 1) {
-    ctx.strokeStyle = `rgba(255,235,170,${0.5 * (1 - ignite)})`;
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + t * 0.4;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * sr * 1.2, starY + Math.sin(a) * sr * 1.2);
-      ctx.lineTo(cx + Math.cos(a) * sr * (2 + ignite * 4), starY + Math.sin(a) * sr * (2 + ignite * 4));
-      ctx.stroke();
-    }
-  }
-  // star body
-  ctx.fillStyle = '#ffe9a8';
-  starPath(cx, starY, sr, sr * 0.46, 5);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.beginPath();
-  ctx.arc(cx, starY - sr * 0.1, sr * 0.16, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function starPath(cx, cy, rO, rI, points) {
-  ctx.beginPath();
-  for (let i = 0; i < points * 2; i++) {
-    const r = i % 2 === 0 ? rO : rI;
-    const a = -Math.PI / 2 + (i * Math.PI) / points;
-    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-}
-
-// top light string
 const STRAND_N = 30;
+const STRAND_COLORS = ['#ff8f8f', '#ffd166', '#a8d8ff'];
 function strandPoint(i, sag) {
   const x0 = W * 0.05, x1 = W * 0.95, y0 = H * 0.085;
   const f = i / (STRAND_N - 1);
   return [x0 + (x1 - x0) * f, y0 + sag * 4 * f * (1 - f)];
 }
-const STRAND_COLORS = ['#ff8f8f', '#ffd166', '#a8d8ff'];
 
 function drawStrand(t, lit) {
   const sag = H * 0.07;
@@ -1349,211 +1374,6 @@ function drawStrand(t, lit) {
   }
   ctx.globalAlpha = 1;
 }
-
-// ---------- dimensional gift ----------
-
-function drawGift(t, openT) {
-  const gone = stage === 'open' && sceneProgress >= 1;
-  if (gone) return;
-
-  // timeline-derived animation values
-  const p1 = clamp(openT / (0.6 * K), 0, 1);              // anticipation
-  const p2 = clamp((openT - 0.6 * K) / (1.15 * K), 0, 1); // unwrap
-  const p3 = clamp((openT - 1.75 * K) / (0.85 * K), 0, 1);// dissolve
-  const giftAlpha = stage === 'closed' ? 1 : (1 - easeOutCubic(p3)) ;
-  if (giftAlpha <= 0.01 && stage !== 'closed') return;
-
-  const cx = giftPos.x, cy = giftPos.y;
-  const s = Math.min(W, H);
-  const gw = Math.min(W * 0.4, s * 0.30);
-  const gh = gw * 0.62;
-  const depth = gw * 0.10;
-  const lidH = gh * 0.26;
-
-  const bob = (stage === 'closed' && !reducedMotion) ? Math.sin(t * 1.5) * 5 : 0;
-  const sway = (stage === 'closed' && !reducedMotion) ? Math.sin(t * 0.9) * 0.025 : 0;
-  const zoom = 1 + p1 * 0.09;
-  const lidLift = easeOutCubic(p2) * gh * 1.05;
-  const lidRot = easeOutCubic(p2) * 0.4;
-  const bowScale = stage === 'closed' ? 1 + Math.sin(t * 2.1) * 0.04 : Math.min(1.6, 1 + p2 * 0.9);
-  const bowFade = p2 > 0.25 ? clamp(1 - (p2 - 0.25) * 2.4, 0, 1) : 1;
-
-  ctx.save();
-  ctx.globalAlpha = giftAlpha;
-  ctx.translate(cx, cy + bob);
-  ctx.rotate(sway);
-  ctx.scale(zoom, zoom);
-
-  // ambient glow + ground light pool
-  const glowR = gw * 1.5;
-  const gg = ctx.createRadialGradient(0, 0, gw * 0.2, 0, 0, glowR);
-  const ribbonGlow = stage === 'closed' ? 0.10 + Math.sin(t * 2.4) * 0.03 : p1 * 0.22;
-  gg.addColorStop(0, `rgba(245,213,138,${ribbonGlow})`);
-  gg.addColorStop(1, 'rgba(245,213,138,0)');
-  ctx.fillStyle = gg;
-  ctx.fillRect(-glowR, -glowR, glowR * 2, glowR * 2);
-
-  // shadow (grows softer as gift lifts toward viewer)
-  ctx.fillStyle = `rgba(4,10,28,${0.42 - p1 * 0.1})`;
-  ctx.beginPath();
-  ctx.ellipse(0, gh * 0.72, gw * (0.62 - p1 * 0.08), gh * 0.13, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  const frontY = -gh * 0.12, frontB = gh * 0.62;
-
-  // ---- body: front face ----
-  const bodyG = ctx.createLinearGradient(-gw / 2, 0, gw / 2, 0);
-  bodyG.addColorStop(0, '#7c1120');
-  bodyG.addColorStop(0.45, COL.red);
-  bodyG.addColorStop(1, '#8f1430');
-  ctx.fillStyle = bodyG;
-  roundRect(-gw / 2, frontY, gw, frontB - frontY, 5);
-  ctx.fill();
-  // right side face
-  const sideG = ctx.createLinearGradient(gw / 2, 0, gw / 2 + depth, 0);
-  sideG.addColorStop(0, '#5c0c1a');
-  sideG.addColorStop(1, '#3f0812');
-  ctx.fillStyle = sideG;
-  ctx.beginPath();
-  ctx.moveTo(gw / 2, frontY);
-  ctx.lineTo(gw / 2 + depth, frontY - depth * 0.8);
-  ctx.lineTo(gw / 2 + depth, frontB - depth * 0.8);
-  ctx.lineTo(gw / 2, frontB);
-  ctx.closePath(); ctx.fill();
-  // top edge highlight
-  ctx.strokeStyle = 'rgba(255,220,170,0.28)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(-gw / 2, frontY); ctx.lineTo(gw / 2, frontY);
-  ctx.stroke();
-
-  // ---- ribbon on body ----
-  drawRibbonV(ctx, -gw * 0.075, frontY, gw * 0.15, frontB - frontY, lidH * 0.2);
-
-  // ---- lid (lifts during unwrap) ----
-  ctx.save();
-  ctx.translate(0, lidLift);
-  ctx.rotate(-lidRot * 0.4);
-  const lidFrontY = frontY - lidH;
-  const lidW = gw * 1.07;
-  // lid front
-  const lidG = ctx.createLinearGradient(-lidW / 2, 0, lidW / 2, 0);
-  lidG.addColorStop(0, '#8f1430');
-  lidG.addColorStop(0.5, '#b01e3a');
-  lidG.addColorStop(1, '#7c1120');
-  ctx.fillStyle = lidG;
-  roundRect(-lidW / 2, lidFrontY, lidW, lidH + 3, 4);
-  ctx.fill();
-  // lid right side
-  const lidSideG = ctx.createLinearGradient(lidW / 2, 0, lidW / 2 + depth * 1.1, 0);
-  lidSideG.addColorStop(0, '#5c0c1a'); lidSideG.addColorStop(1, '#3a0710');
-  ctx.fillStyle = lidSideG;
-  ctx.beginPath();
-  ctx.moveTo(lidW / 2, lidFrontY);
-  ctx.lineTo(lidW / 2 + depth * 1.1, lidFrontY - depth * 0.9);
-  ctx.lineTo(lidW / 2 + depth * 1.1, lidFrontY + lidH - depth * 0.9);
-  ctx.lineTo(lidW / 2, lidFrontY + lidH);
-  ctx.closePath(); ctx.fill();
-  // lid top face
-  const lidTopG = ctx.createLinearGradient(0, lidFrontY - depth, 0, lidFrontY);
-  lidTopG.addColorStop(0, '#c22a44');
-  lidTopG.addColorStop(1, '#8f1430');
-  ctx.fillStyle = lidTopG;
-  ctx.beginPath();
-  ctx.moveTo(-lidW / 2, lidFrontY);
-  ctx.lineTo(-lidW / 2 + depth * 0.4, lidFrontY - depth * 0.75);
-  ctx.lineTo(lidW / 2 + depth * 1.1, lidFrontY - depth * 0.75);
-  ctx.lineTo(lidW / 2, lidFrontY);
-  ctx.closePath(); ctx.fill();
-  // ribbon across lid top + front
-  drawRibbonV(ctx, -lidW * 0.07, lidFrontY - depth * 0.7, lidW * 0.14, lidH + depth, lidH * 0.3);
-  ctx.strokeStyle = 'rgba(255,225,170,0.3)';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.moveTo(-lidW / 2, lidFrontY); ctx.lineTo(lidW / 2, lidFrontY); ctx.stroke();
-  ctx.restore();
-
-  // inner golden light emerging during unwrap
-  if (p2 > 0) {
-    const la = p2 * (1 - p3 * 0.7);
-    const lg = ctx.createRadialGradient(0, frontY - lidH * 0.4, 2, 0, frontY - lidH * 0.4, gw * 0.75);
-    lg.addColorStop(0, `rgba(255,230,160,${0.85 * la})`);
-    lg.addColorStop(0.5, `rgba(255,200,110,${0.35 * la})`);
-    lg.addColorStop(1, 'rgba(255,200,110,0)');
-    ctx.fillStyle = lg;
-    ctx.fillRect(-gw, frontY - lidH - gw, gw * 2, gw * 1.4);
-    // light rays
-    if (!reducedMotion) {
-      ctx.save();
-      ctx.globalAlpha = la * 0.35;
-      ctx.strokeStyle = '#ffe9b0';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 7; i++) {
-        const a = -Math.PI / 2 + (i - 3) * 0.32 + Math.sin(t * 0.8) * 0.03;
-        const len = gw * (0.9 + Math.sin(t * 1.3 + i) * 0.15);
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * gw * 0.1, frontY - lidH * 0.3 + Math.sin(a) * gw * 0.1);
-        ctx.lineTo(Math.cos(a) * len, frontY - lidH * 0.3 + Math.sin(a) * len);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-
-  // ---- bow ----
-  if (bowFade > 0) {
-    ctx.save();
-    ctx.translate(0, frontY - lidH - depth - lidLift * 1.15);
-    ctx.rotate(lidRot);
-    ctx.scale(bowScale * (1 + p2 * 0.3), bowScale * (1 + p2 * 0.3));
-    ctx.globalAlpha = giftAlpha * bowFade;
-    const loopG = ctx.createLinearGradient(-gw * 0.16, 0, gw * 0.16, 0);
-    loopG.addColorStop(0, '#b98f3e');
-    loopG.addColorStop(0.5, '#ffe9b0');
-    loopG.addColorStop(1, '#b98f3e');
-    ctx.fillStyle = loopG;
-    // layered loops
-    ctx.beginPath(); ctx.ellipse(-gw * 0.10, -gh * 0.02, gw * 0.115, gh * 0.075, -0.55, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(gw * 0.10, -gh * 0.02, gw * 0.115, gh * 0.075, 0.55, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(-gw * 0.055, gh * 0.015, gw * 0.075, gh * 0.05, -0.3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(gw * 0.055, gh * 0.015, gw * 0.075, gh * 0.05, 0.3, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#d9b25f';
-    ctx.beginPath(); ctx.arc(0, 0, gw * 0.038, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = loopG;
-    ctx.lineWidth = gw * 0.026;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-gw * 0.04, gh * 0.03); ctx.quadraticCurveTo(-gw * 0.09, gh * 0.10, -gw * 0.13, gh * 0.15);
-    ctx.moveTo(gw * 0.04, gh * 0.03); ctx.quadraticCurveTo(gw * 0.09, gh * 0.10, gw * 0.13, gh * 0.15);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  ctx.restore();
-}
-
-function drawRibbonV(c, x, y, w, h, sheenW) {
-  const g = c.createLinearGradient(x, 0, x + w, 0);
-  g.addColorStop(0, '#b98f3e');
-  g.addColorStop(0.5, '#ffe9b0');
-  g.addColorStop(1, '#caa24a');
-  c.fillStyle = g;
-  c.fillRect(x, y, w, h);
-  // sheen line
-  c.fillStyle = 'rgba(255,255,255,0.4)';
-  c.fillRect(x + w * 0.32, y, Math.max(1, w * 0.16), h);
-}
-
-function roundRect(x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-// ---------- particles ----------
 
 function drawSparks(dt) {
   for (let i = sparks.length - 1; i >= 0; i--) {
@@ -1642,18 +1462,37 @@ function drawSnow(dt, t, snowAlpha) {
   ctx.globalAlpha = 1;
 }
 
-// ---------- gift-opening timeline ----------
+function drawVignette() {
+  ctx.drawImage(vignetteLayer, 0, 0, W, H);
+}
 
-let stage = 'closed';   // closed | opening | open
+// ---------- experience timeline ----------
+
 let openT = 0;
-let sceneProgress = 0;  // 0..1 overall reveal
 let cardShown = false;
 let fwIdx = 0;
-const FW_TIMES = [2.55, 2.95, 3.35]; // seconds, scaled by K
+const FW_TIMES = [2.55, 2.95, 3.35];
 let emberTimer = 0;
 let magicTimer = 0;
 let lastTs = 0;
 let running = true;
+let burstDone = false;
+
+const OPEN_DUR = 1.55 * K;    // unwrap phase length
+const TREE_AT = 1.55 * K;    // -> TREE_REVEAL
+const MSG_AT = 3.5 * K;      // -> MESSAGE
+
+function setGiftPose(p2, p3) {
+  // p2: unwrap 0..1, p3: dissolve 0..1
+  const lidLift = easeOutCubic(p2) * 46;
+  const lidRot = easeOutCubic(p2) * 7;
+  const bowS = 1 + p2 * 0.55;
+  const bowO = p2 > 0.3 ? clamp(1 - (p2 - 0.3) * 2.6, 0, 1) : 1;
+  giftLid.style.transform = `translateY(${-lidLift}px) rotate(${-lidRot}deg)`;
+  giftBow.style.transform = `translateY(${-lidLift * 1.15}px) scale(${bowS})`;
+  giftBow.style.opacity = String(bowO * (1 - p3));
+  giftWrap.style.opacity = String(1 - easeOutCubic(p3));
+}
 
 function frame(ts) {
   if (!running) return;
@@ -1661,72 +1500,68 @@ function frame(ts) {
   const dt = Math.min(0.05, lastTs ? t - lastTs : 0.016);
   lastTs = t;
 
-  // ---- timeline ----
-  if (stage === 'opening') {
-    openT += dt;
-    const total = 4.1 * K;
-    sceneProgress = clamp(openT / total, 0, 1);
-    // spawn golden particles during unwrap
-    if (openT > 0.55 * K && openT < 1.9 * K) {
+  if (expState !== 'intro') openT += dt;
+
+  if (expState === 'opening') {
+    const p2 = clamp((openT - 0.55 * K) / (1.0 * K), 0, 1);
+    const p3 = clamp((openT - 0.9 * K) / (0.6 * K), 0, 1);
+    setGiftPose(p2, p3);
+
+    if (openT > 0.55 * K && openT < 1.7 * K) {
       magicTimer += dt;
       if (magicTimer > (reducedMotion ? 0.09 : 0.035)) {
         magicTimer = 0;
-        spawnMagicBurst(giftPos.x + rand(-30, 30), giftPos.y - Math.min(W, H) * 0.14, 2, 120);
+        spawnMagicBurst(giftPos.x + rand(-30, 30), giftPos.y - Math.min(W, H) * 0.15, 2, 120);
       }
     }
-    if (openT > 1.75 * K && !frame.burstDone) {
-      frame.burstDone = true;
+    if (!burstDone && openT > 1.5 * K) {
+      burstDone = true;
       spawnMagicBurst(giftPos.x, giftPos.y - Math.min(W, H) * 0.15, reducedMotion ? 30 : 90, 240);
     }
-    if (stage === 'opening' && openT >= FW_TIMES[fwIdx] * K && fwIdx < FW_TIMES.length) {
-      const fx = W * rand(0.2, 0.8), fy = H * rand(0.1, 0.3);
-      spawnFirework(fx, fy);
+    if (fwIdx < FW_TIMES.length && openT >= FW_TIMES[fwIdx] * K) {
+      spawnFirework(W * rand(0.2, 0.8), H * rand(0.1, 0.3));
       fwIdx++;
     }
-    if (openT >= total) {
-      stage = 'open';
-      openT = total;
-      sceneProgress = 1;
-      bakeWorld(); // freeze the revealed world onto the bottom canvas
+    if (openT >= TREE_AT) {
+      setState('tree');
+      treeWrap.classList.add('revealed');
+      stageEl.classList.add('gone');
+      giftBtn.classList.add('gone');
+      giftLid.style.transform = '';
+      giftBow.style.transform = '';
+      giftBow.style.opacity = '';
+      giftWrap.style.opacity = ''; // CSS state rule fades it out
     }
-  } else {
-    frame.burstDone = false;
-    // idle embers from the closed gift
-    if (stage === 'closed' && !document.hidden) {
-      emberTimer += dt;
-      if (emberTimer > (reducedMotion ? 0.9 : 0.45)) {
-        emberTimer = 0;
-        spawnEmber(giftPos.x, giftPos.y - Math.min(W, H) * 0.16);
-      }
+  } else if (expState === 'tree') {
+    if (openT >= MSG_AT) {
+      setState('message');
+      cardShown = true;
+      cardEl.hidden = false;
+      requestAnimationFrame(() => cardEl.classList.add('show'));
     }
   }
 
-  // reveal-driven values
-  const lit = stage === 'open' ? 1 : clamp((openT - 2.1 * K) / (1.3 * K), 0, 1);
-  const treeReveal = stage === 'open' ? 1 : easeOutBack(clamp((openT - 1.85 * K) / (1.15 * K), 0, 1));
-  const treeAlpha = stage === 'open' ? 1 : clamp((openT - 1.85 * K) / (0.9 * K), 0, 1);
-  const starIgnite = stage === 'open' ? 1 : clamp((openT - 2.9 * K) / (0.7 * K), 0, 1);
-  const snowAlpha = stage === 'open' ? 1 : clamp((openT - 2.2 * K) / (1.2 * K), 0, 1);
-  const giftDim = stage === 'closed' ? 1 : clamp(1 - (openT - 0.4 * K) / (0.5 * K), 0.35, 1);
+  // reveal-driven ambience
+  const lit = expState === 'intro' ? 0 : clamp((openT - 2.0 * K) / (1.2 * K), 0, 1);
+  const snowAlpha = expState === 'intro' ? 0 : clamp((openT - 2.1 * K) / (1.1 * K), 0, 1);
 
-  // greeting card entrance
-  if (!cardShown && stage !== 'closed' && openT > 3.15 * K) {
-    cardShown = true;
-    cardEl.hidden = false;
-    requestAnimationFrame(() => cardEl.classList.add('show'));
+  // idle embers while the gift is on screen
+  if ((expState === 'intro' || expState === 'opening') && !document.hidden) {
+    emberTimer += dt;
+    if (emberTimer > (reducedMotion ? 0.9 : 0.45)) {
+      emberTimer = 0;
+      spawnEmber(giftPos.x, giftPos.y - Math.min(W, H) * 0.16);
+    }
   }
 
-  // ---- render (fx canvas only — the static world lives on the bottom canvas) ----
+  // ---- render ----
   ctx.clearRect(0, 0, W, H);
-
   drawStars(t);
-
-  // fireworks behind the tree (during the reveal the tree is drawn below them)
   drawFireworks(dt);
 
-  // transition flash (camera moving through light)
-  if (stage === 'opening') {
-    const fp = clamp((openT - 1.7 * K) / (0.7 * K), 0, 1);
+  // transition flash
+  if (expState === 'opening') {
+    const fp = clamp((openT - 1.6 * K) / (0.6 * K), 0, 1);
     if (fp > 0 && fp < 1) {
       const fx = giftPos.x, fy = giftPos.y - Math.min(W, H) * 0.15;
       const fr = Math.max(W, H) * (0.2 + easeOutCubic(fp) * 0.9);
@@ -1738,46 +1573,15 @@ function frame(ts) {
     }
   }
 
-  // tree (static layer, revealed with scale/alpha; baked into bg canvas when open)
-  if (treeAlpha > 0) {
-    ctx.save();
-    ctx.globalAlpha = treeAlpha;
-    ctx.translate(tree.cx, tree.baseY);
-    ctx.scale(1, clamp(treeReveal, 0.001, 1.15));
-    ctx.translate(-tree.cx, -tree.baseY);
-    if (!worldBaked) ctx.drawImage(treeLayer, 0, 0, W, H);
-    drawTreeLights(t, lit);
-    drawStarTopper(t, starIgnite);
-    ctx.restore();
-  }
-
-  // strand lights across the top
   drawStrand(t, lit);
-
-  // gift (dims during anticipation, dissolves in transition)
-  if (giftDim > 0.01) {
-    ctx.save();
-    ctx.globalAlpha = giftDim;
-    drawGift(t, openT);
-    ctx.restore();
-    drawEmbers(dt, t);
-  }
-
-  // magic sparks
   drawSparks(dt);
-
-  // snow (begins during the reveal)
+  if (expState === 'intro' || expState === 'opening') drawEmbers(dt, t);
   drawSnow(dt, t, snowAlpha);
-
   drawVignette();
 
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-
-function drawVignette() {
-  ctx.drawImage(vignetteLayer, 0, 0, W, H);
-}
 
 // ---------- visibility ----------
 
@@ -1793,7 +1597,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// ---------- audio: synthesized music box ----------
+// ---------- audio: synthesized music box (unchanged engine) ----------
 
 const E4 = 64, F4 = 65, G4 = 67, A4 = 69, B4 = 71, C5 = 72, D5 = 74, E5 = 76, F5 = 77, G5 = 79;
 const BEAT = 60 / 104;
@@ -1810,7 +1614,6 @@ const END1 = [[D5, 1], [G5, 3]];
 const END2 = [[E5, 1], [E5, 1], [G5, 1], [G5, 1], [F5, 1], [D5, 1], [C5, 3]];
 const SONG = PHRASE.concat(END1, PHRASE, END2);
 
-// precomputed score: melody + soft harmony + bass, sorted by beat offset
 const EVENTS = buildEvents();
 const LOOP_BEATS = SONG.reduce((s, n) => s + n[1], 0);
 
@@ -1819,11 +1622,9 @@ function buildEvents() {
   let b = 0;
   SONG.forEach(([m, d], i) => {
     ev.push({ b, midi: m, beats: d, kind: 'mel', vel: 0.5 });
-    // gentle major-third harmony under longer melody notes
     if (d >= 1.5) ev.push({ b: b + 0.02, midi: clamp(m - 4, 48, 74), beats: d, kind: 'harm', vel: 0.16 });
     b += d;
   });
-  // soft bass: one root per bar, C-F-C-G colour
   const roots = [48, 53, 48, 55];
   const bars = Math.ceil(b / 4);
   for (let bar = 0; bar < bars; bar++) {
@@ -1832,8 +1633,6 @@ function buildEvents() {
   ev.sort((a, b2) => a.b - b2.b);
   return ev;
 }
-
-// ---------- audio graph ----------
 
 let actx = null;
 let masterGain = null;
@@ -1851,7 +1650,6 @@ function noteFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
-// one music-box voice: inharmonic sine partials + vibrato + bell envelope
 function playEvent(ctx, out, t, e) {
   const f = noteFreq(e.midi);
   const dur = e.beats * BEAT;
@@ -1877,7 +1675,6 @@ function playEvent(ctx, out, t, e) {
     o.type = 'sine';
     o.frequency.value = f * ratio;
     if (!isBass && !isHarm && ratio === 1) {
-      // gentle delayed vibrato on the fundamental
       const lfo = ctx.createOscillator();
       lfo.frequency.value = 5.3;
       const lg = ctx.createGain();
@@ -1896,8 +1693,6 @@ function playEvent(ctx, out, t, e) {
 
   g.connect(out);
 }
-
-// ---------- sound effects ----------
 
 function noiseSource(ctx, dur) {
   if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) {
@@ -1928,7 +1723,6 @@ function sfxTap() {
 function sfxLid() {
   if (!actx) return;
   const t = actx.currentTime + 0.05;
-  // airy whoosh
   const src = noiseSource(actx, 0.6);
   const bp = actx.createBiquadFilter();
   bp.type = 'bandpass'; bp.Q.value = 1.2;
@@ -1940,7 +1734,6 @@ function sfxLid() {
   ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
   src.connect(bp); bp.connect(ng); ng.connect(sfxBus);
   src.start(t); src.stop(t + 0.5);
-  // soft low thump
   const o = actx.createOscillator(), og = actx.createGain();
   o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.18);
   og.gain.setValueAtTime(0.0001, t);
@@ -1979,8 +1772,6 @@ function sfxLights() {
   });
 }
 
-// ---------- audio graph setup ----------
-
 function makeImpulse(ctx, seconds, decay) {
   const len = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -2017,7 +1808,6 @@ function initAudio() {
     sfxBus.gain.value = 0.9;
     sfxBus.connect(masterGain);
 
-    // generated-impulse reverb send
     reverb = actx.createConvolver();
     reverb.buffer = makeImpulse(actx, 1.7, 2.6);
     const revGain = actx.createGain();
@@ -2028,7 +1818,6 @@ function initAudio() {
     musicBus.connect(musicSend); musicSend.connect(reverb);
     sfxBus.connect(sfxSend); sfxSend.connect(reverb);
 
-    // gentle feedback delay for air
     const delay = actx.createDelay(1.0);
     delay.delayTime.value = 0.29;
     const fb = actx.createGain(); fb.gain.value = 0.22;
@@ -2091,26 +1880,21 @@ muteBtn.addEventListener('click', () => {
 
 // ---------- opening interaction ----------
 
-let lidSfxFired = false;
-let burstSfxFired = false;
-let lightsSfxFired = false;
-
 giftBtn.addEventListener('click', () => {
-  if (stage !== 'closed') return;
-  stage = 'opening';
+  if (expState !== 'intro') return;
+  setState('opening');
   openT = 0;
-  sceneProgress = 0;
-  cardShown = false;
+  burstDone = false;
   fwIdx = 0;
-  frame.burstDone = false;
-  lidSfxFired = burstSfxFired = lightsSfxFired = false;
+  cardShown = false;
+  stageEl.classList.add('gone'); // greeting begins fading out
   giftBtn.classList.add('gone');
   initAudio();
   startMusic();
   sfxTap();
   setTimeout(sfxLid, 0.6 * K * 1000);
-  setTimeout(sfxBurst, 1.8 * K * 1000);
-  setTimeout(sfxLights, 2.9 * K * 1000);
+  setTimeout(sfxBurst, 1.6 * K * 1000);
+  setTimeout(sfxLights, 2.6 * K * 1000);
   spawnMagicBurst(giftPos.x, giftPos.y - Math.min(W, H) * 0.16, reducedMotion ? 20 : 40, 150);
 });
 
@@ -2218,22 +2002,16 @@ function resize() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   bgCanvas.width = canvas.width;
   bgCanvas.height = canvas.height;
-  worldBaked = false;
   computeLayout();
   buildSilhouettes();
-  buildTreeGeometry();
   renderBackground();
-  renderTreeStatic();
   renderVignette();
-  // paint the static world onto the bottom canvas
   bgCanvasCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
   bgCanvasCtx.drawImage(bgLayer, 0, 0, W, H);
-  if (stage === 'open') {
-    bgCanvasCtx.drawImage(treeLayer, 0, 0, W, H);
-    worldBaked = true;
-  }
 }
 window.addEventListener('resize', resize);
+
+buildTreeSVG();
 resize();
 updateCounter();
 route();
