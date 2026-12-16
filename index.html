@@ -1660,6 +1660,10 @@ function frame(ts) {
   drawSnow(dt, t, snowAlpha);
   drawVignette();
 
+  // backup audio scheduler: rAF runs at display rate while visible and is
+  // not subject to setInterval throttling on mobile
+  if (musicPlaying && actx && actx.state === 'running') scheduleAhead();
+
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -1726,6 +1730,23 @@ let evIdx = 0;
 let evTime = 0;
 let musicPlaying = false;
 let muted = false;
+
+// ---------- audio diagnostics (disabled unless ?diag=1) ----------
+const AUDIO_DIAG = new URLSearchParams(location.search).has('diag');
+const diag = AUDIO_DIAG ? {
+  enabled: true, ticks: 0, tickGaps: [], lateNotes: 0, maxLate: 0,
+  lastTick: 0, maxTickGap: 0, states: [], longtasks: 0, maxLongtask: 0
+} : null;
+if (diag && typeof PerformanceObserver !== 'undefined') {
+  try {
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) {
+        diag.longtasks++;
+        diag.maxLongtask = Math.max(diag.maxLongtask, e.duration);
+      }
+    }).observe({ entryTypes: ['longtask'] });
+  } catch (e) { /* longtask unsupported */ }
+}
 
 function noteFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
@@ -1909,13 +1930,45 @@ function initAudio() {
     musicBus.connect(dSend); dSend.connect(delay);
     delay.connect(fb); fb.connect(fbFilter); fbFilter.connect(delay);
     delay.connect(wet); wet.connect(masterGain);
+
+    actx.onstatechange = () => {
+      if (diag) diag.states.push(actx.state + '@' + actx.currentTime.toFixed(2));
+      // recover from OS-level interruption (audio focus loss, screen off)
+      // without waiting for a visibility change
+      if ((actx.state === 'interrupted' || actx.state === 'suspended') &&
+          musicPlaying && !document.hidden) {
+        actx.resume().catch(() => {});
+      }
+    };
   } catch (e) {
     actx = null;
   }
 }
 
+const SCHED_HORIZON = 0.3;   // schedule notes up to 300 ms ahead
+const PAST_TOLERANCE = 0.06; // events older than this are dropped, not played late
+
 function scheduleAhead() {
-  while (evTime < actx.currentTime + 0.25) {
+  if (!actx) return;
+  const now = actx.currentTime;
+  if (diag) {
+    diag.ticks++;
+    if (diag.lastTick) {
+      const gap = performance.now() - diag.lastTick;
+      diag.tickGaps.push(gap);
+      if (gap > 100) diag.maxTickGap = Math.max(diag.maxTickGap || 0, gap);
+    }
+    diag.lastTick = performance.now();
+  }
+  // fast-forward past events that can no longer be played on time —
+  // scheduling them now would stack them into an audible chord burst
+  while (evTime < now - PAST_TOLERANCE) {
+    const e = EVENTS[evIdx];
+    if (diag) { diag.lateNotes++; diag.maxLate = Math.max(diag.maxLate, now - evTime); }
+    evTime += e.beats * BEAT;
+    evIdx = (evIdx + 1) % EVENTS.length;
+  }
+  while (evTime < now + SCHED_HORIZON) {
     const e = EVENTS[evIdx];
     playEvent(actx, musicBus, evTime, e);
     evTime += e.beats * BEAT;
@@ -1944,7 +1997,10 @@ function resumeAudio() {
     actx.resume().then(() => {
       evTime = actx.currentTime + 0.1;
       evIdx = 0;
+      scheduleAhead();
     }).catch(() => {});
+  } else if (musicPlaying && actx && actx.state === 'interrupted') {
+    actx.resume().catch(() => {});
   }
 }
 
