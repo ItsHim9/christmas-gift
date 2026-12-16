@@ -161,10 +161,14 @@
     padding: calc(9vh + var(--safe-top)) calc(20px + var(--safe-right)) 0 calc(20px + var(--safe-left));
     pointer-events: none;
     text-align: center;
-    transition: opacity 1s ease;
+    transition: opacity 0.45s ease;
   }
 
-  .stage.gone { opacity: 0; visibility: hidden; }
+  .stage.gone {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.45s ease, visibility 0s 0.45s;
+  }
 
   .intro-line {
     margin: 0;
@@ -183,13 +187,14 @@
     transform: translateX(-50%);
     margin: 0;
     font-family: 'Segoe UI', system-ui, sans-serif;
-    font-size: clamp(0.72rem, 3vw, 0.85rem);
-    font-weight: 500;
-    letter-spacing: 0.3em;
+    font-size: clamp(0.8rem, 3.4vw, 0.95rem);
+    font-weight: 600;
+    letter-spacing: 0.26em;
     text-transform: uppercase;
-    color: var(--ink-dim);
+    color: #e8ddc0;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.75), 0 0 18px rgba(245, 213, 138, 0.25);
     animation: hintPulse 2.8s ease-in-out infinite;
-    transition: opacity 1s ease;
+    transition: opacity 0.45s ease;
     white-space: nowrap;
   }
 
@@ -208,7 +213,7 @@
   }
 
   @keyframes hintPulse {
-    0%, 100% { opacity: 0.4; }
+    0%, 100% { opacity: 0.55; }
     50% { opacity: 1; }
   }
 
@@ -340,26 +345,6 @@
     transition: opacity 0.4s ease;
   }
   .msg-fade.show { opacity: 1; }
-
-  .msg-hint {
-    position: absolute;
-    left: 50%;
-    bottom: 4px;
-    transform: translateX(-50%);
-    pointer-events: none;
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    font-size: 0.64rem;
-    font-weight: 600;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: rgba(245, 213, 138, 0.85);
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
-    opacity: 0;
-    transition: opacity 0.4s ease;
-    white-space: nowrap;
-    animation: hintPulse 2.8s ease-in-out infinite;
-  }
-  .msg-hint.show { opacity: 1; }
 
   .card .signature {
     margin: 10px 0 12px;
@@ -692,7 +677,6 @@
   <div class="msg-scroll" id="msgScroll">
     <p id="cardMessage" class="message"></p>
     <div class="msg-fade" id="msgFade" aria-hidden="true"></div>
-    <div class="msg-hint" id="msgHint" aria-hidden="true">Scroll to read more</div>
   </div>
   <p id="cardSignature" class="signature"></p>
   <button id="replyBtn" class="reply-btn" type="button">Reply</button>
@@ -875,7 +859,6 @@ function updateScrollHint() {
   const overflow = el.scrollHeight > el.clientHeight + 4;
   const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 6;
   const show = overflow && !atBottom;
-  msgHint.classList.toggle('show', show);
   msgFade.classList.toggle('show', show);
 }
 
@@ -896,7 +879,6 @@ function readGiftParams() {
 
 const stageEl = $('stage');
 const msgScroll = $('msgScroll');
-const msgHint = $('msgHint');
 const msgFade = $('msgFade');
 msgScroll.addEventListener('scroll', updateScrollHint, { passive: true });
 const giftBtn = $('giftBtn');
@@ -935,9 +917,8 @@ function positionGiftButton() {
   giftBtn.style.height = size + 'px';
   giftBtn.style.left = giftPos.x + 'px';
   giftBtn.style.top = giftPos.y + 'px';
-  const gw = Math.min(230, W * 0.58);
-  const gh = gw * 170 / 220;
-  $('tapHint').style.top = Math.round(giftPos.y + gh / 2 + 30) + 'px';
+  const gr = giftWrap.getBoundingClientRect();
+  $('tapHint').style.top = Math.round(gr.bottom + 14) + 'px';
 }
 
 function showGiftView() {
@@ -1035,8 +1016,6 @@ for (const L of FLAKE_LAYERS) {
 // particles
 const sparks = [];
 const embers = [];
-const fireworks = [];
-const FW_COLORS = ['#f5d58a', '#e8b64c', '#a81932', '#f2ead8', '#ffd98a'];
 const MAX_SPARKS = 320;
 
 function pushSpark(p) {
@@ -1062,23 +1041,6 @@ function spawnMagicBurst(x, y, n, spread) {
       vx: Math.cos(a) * v, vy: Math.sin(a) * v - rand(20, 90),
       life: 1, decay: rand(0.5, 1.1), r: rand(0.8, 2.6),
       hue: [45, 42, 48, 38][i % 4], drag: rand(0.92, 0.98)
-    });
-  }
-}
-
-function spawnFirework(x, y) {
-  const n = reducedMotion ? 34 : 58;
-  const col = FW_COLORS[Math.floor(rand(0, FW_COLORS.length))];
-  const col2 = FW_COLORS[Math.floor(rand(0, FW_COLORS.length))];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rand(-0.06, 0.06);
-    const v = rand(60, 150) * (reducedMotion ? 0.7 : 1);
-    fireworks.push({
-      x, y, px: x, py: y,
-      vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-      life: 1, decay: rand(0.55, 0.85),
-      r: rand(1, 2.1), c: Math.random() < 0.7 ? col : col2,
-      trail: []
     });
   }
 }
@@ -1240,24 +1202,15 @@ function buildTreeSVG() {
     const wob = (rng() - 0.5) * 10;
     let d = `M${l},${tr.base} C${l + 10},${midY} ${cx - tr.hw * 0.5},${tr.top + 26 + wob} ${cx},${tr.top} ` +
       `C${cx + tr.hw * 0.5},${tr.top + 26 - wob} ${r - 10},${midY} ${r},${tr.base}`;
-    // scalloped foliage hem instead of a single smooth edge
+    // gently scalloped foliage hem feathers the tier boundary
     const hemSteps = 4;
     for (let k = 1; k <= hemSteps; k++) {
       const xk = r - ((r - l) * k) / hemSteps;
-      const dip = tr.base + 9 + rng() * 11;
+      const dip = tr.base + 6 + rng() * 8;
       const px = r - ((r - l) * (k - 0.5)) / hemSteps;
-      d += ` Q${px.toFixed(1)},${dip.toFixed(1)} ${xk.toFixed(1)},${(tr.base + rng() * 5).toFixed(1)}`;
+      d += ` Q${px.toFixed(1)},${dip.toFixed(1)} ${xk.toFixed(1)},${(tr.base + rng() * 4).toFixed(1)}`;
     }
     body += `<path d="${d} Z" fill="url(#fol${ti})"/>`;
-
-    // drooping understory needles feather the tier boundary
-    for (let i = 0; i < 8; i++) {
-      const bx = cx + (rng() - 0.5) * tr.hw * 1.7;
-      if (Math.abs(bx - cx) > tr.hw * 0.92) continue;
-      const by = tr.base - 6 - rng() * 14;
-      body += `<path d="M${bx.toFixed(1)},${by.toFixed(1)} l${((rng() - 0.5) * 8).toFixed(1)},${(7 + rng() * 9).toFixed(1)}" ` +
-        `stroke="${foliageDark[ti]}" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.5"/>`;
-    }
   }
 
   // branch strokes + highlights + lights + ornaments per tier (front to back draw ok)
@@ -1267,7 +1220,7 @@ function buildTreeSVG() {
 
   for (let ti = 0; ti < tiers.length; ti++) {
     const tr = tiers[ti];
-    const nBranch = 9 + ti * 3;
+    const nBranch = 6 + ti * 2;
     for (let i = 0; i < nBranch; i++) {
       const side = i % 2 ? 1 : -1;
       const sx = cx + side * rng() * tr.hw * 0.14;
@@ -1281,16 +1234,9 @@ function buildTreeSVG() {
       const o = 0.35 + rng() * 0.3;
       body += `<path d="M${sx.toFixed(1)},${sy.toFixed(1)} Q${c1x.toFixed(1)},${c1y.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" ` +
         `stroke="${branchCols[ti]}" stroke-width="${w.toFixed(1)}" fill="none" stroke-linecap="round" opacity="${o.toFixed(2)}"/>`;
-      // a few needle ticks on some branches
-      if (rng() < 0.4) {
-        const u = 0.4 + rng() * 0.3;
-        const bx = sx + (ex - sx) * u, by = sy + (ey - sy) * u;
-        body += `<path d="M${bx.toFixed(1)},${by.toFixed(1)} l${(side * 5).toFixed(1)},${(-4 - rng() * 5).toFixed(1)}" ` +
-          `stroke="${branchCols[ti]}" stroke-width="1" opacity="0.3" stroke-linecap="round"/>`;
-      }
     }
     // top-edge highlight strokes
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 5; i++) {
       const u = 0.15 + i * 0.12 + rng() * 0.04;
       const hx = cx - tr.hw * 0.8 + tr.hw * 1.6 * u;
       const hy = tr.top + (tr.base - tr.top) * (0.12 + u * 0.5) - rng() * 6;
@@ -1299,7 +1245,7 @@ function buildTreeSVG() {
     }
 
     // fairy lights along the lower foliage of each tier
-    const nL = 16 + ti * 4;
+    const nL = 10 + ti * 3;
     for (let i = 0; i < nL; i++) {
       const lx0 = cx + (rng() - 0.5) * 2 * tr.hw * 0.9;
       const ly = tr.top + (tr.base - tr.top) * (0.5 + rng() * 0.45);
@@ -1311,7 +1257,7 @@ function buildTreeSVG() {
 
     // ornaments on middle tiers
     if (ti >= 1) {
-      const nO = 4 + ti * 2;
+      const nO = 3 + ti;
       for (let i = 0; i < nO; i++) {
         const ox0 = cx + (rng() - 0.5) * 2 * tr.hw * 0.66;
         const oy = tr.top + (tr.base - tr.top) * (0.28 + rng() * 0.42);
@@ -1418,13 +1364,13 @@ function drawStars(t) {
 const STRAND_N = 30;
 const STRAND_COLORS = ['#ff8f8f', '#ffd166', '#a8d8ff'];
 function strandPoint(i, sag) {
-  const x0 = W * 0.05, x1 = W * 0.95, y0 = H * 0.085;
+  const x0 = W * 0.05, x1 = W * 0.95, y0 = H * 0.04;
   const f = i / (STRAND_N - 1);
   return [x0 + (x1 - x0) * f, y0 + sag * 4 * f * (1 - f)];
 }
 
 function drawStrand(t, lit) {
-  const sag = H * 0.07;
+  const sag = H * 0.022;
   ctx.strokeStyle = 'rgba(190,205,235,0.4)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -1444,11 +1390,11 @@ function drawStrand(t, lit) {
       glow = phase < 0 ? 0 : Math.pow(Math.max(0, 1 - phase / 1.0), 1.5) * lit * 0.85;
     }
     const col = STRAND_COLORS[group];
-    ctx.globalAlpha = 0.08 + glow * 0.7;
+    ctx.globalAlpha = 0.07 + glow * 0.6;
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(x, y + 8, 7 + glow * 3, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.25 + glow * 0.55;
-    ctx.beginPath(); ctx.arc(x, y + 8, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y + 6, 5.5 + glow * 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.22 + glow * 0.5;
+    ctx.beginPath(); ctx.arc(x, y + 6, 2.3, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 0.5;
     ctx.fillStyle = '#3a4666';
     ctx.fillRect(x - 1.4, y + 3, 2.8, 4);
@@ -1491,38 +1437,6 @@ function drawEmbers(dt, t) {
   ctx.globalAlpha = 1;
 }
 
-function drawFireworks(dt) {
-  for (let i = fireworks.length - 1; i >= 0; i--) {
-    const p = fireworks[i];
-    p.life -= p.decay * dt;
-    if (p.life <= 0) { fireworks.splice(i, 1); continue; }
-    p.trail.push({ x: p.x, y: p.y });
-    if (p.trail.length > 5) p.trail.shift();
-    p.vx *= 0.965; p.vy = p.vy * 0.965 + 26 * dt;
-    p.px = p.x; p.py = p.y;
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    ctx.strokeStyle = p.c;
-    ctx.globalAlpha = p.life * 0.5;
-    ctx.lineWidth = p.r * 0.9;
-    ctx.beginPath();
-    if (p.trail.length > 1) {
-      ctx.moveTo(p.trail[0].x, p.trail[0].y);
-      for (const q of p.trail) ctx.lineTo(q.x, q.y);
-    } else {
-      ctx.moveTo(p.px, p.py);
-    }
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-    ctx.globalAlpha = p.life;
-    ctx.fillStyle = p.c;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r * (0.5 + p.life * 0.5), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-}
-
 function drawSnow(dt, t, snowAlpha) {
   if (snowAlpha <= 0) return;
   for (const f of flakes) {
@@ -1551,8 +1465,6 @@ function drawVignette() {
 
 let openT = 0;
 let cardShown = false;
-let fwIdx = 0;
-const FW_TIMES = [2.55, 2.95, 3.35];
 let emberTimer = 0;
 let magicTimer = 0;
 let lastTs = 0;
@@ -1599,10 +1511,6 @@ function frame(ts) {
       burstDone = true;
       spawnMagicBurst(giftPos.x, giftPos.y - Math.min(W, H) * 0.15, reducedMotion ? 30 : 90, 240);
     }
-    if (fwIdx < FW_TIMES.length && openT >= FW_TIMES[fwIdx] * K) {
-      spawnFirework(W * rand(0.2, 0.8), H * rand(0.1, 0.3));
-      fwIdx++;
-    }
     if (openT >= TREE_AT) {
       setState('tree');
       treeWrap.classList.add('revealed');
@@ -1638,7 +1546,6 @@ function frame(ts) {
   // ---- render ----
   ctx.clearRect(0, 0, W, H);
   drawStars(t);
-  drawFireworks(dt);
 
   // transition flash
   if (expState === 'opening') {
@@ -1660,10 +1567,6 @@ function frame(ts) {
   drawSnow(dt, t, snowAlpha);
   drawVignette();
 
-  // backup audio scheduler: rAF runs at display rate while visible and is
-  // not subject to setInterval throttling on mobile
-  if (musicPlaying && actx && actx.state === 'running') scheduleAhead();
-
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -1682,42 +1585,137 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-// ---------- audio: synthesized music box (unchanged engine) ----------
+// ---------- audio: offline-rendered Jingle Bells loop ----------
+// The whole arrangement is synthesized once with OfflineAudioContext (faster
+// than real time), folded into a seamless loop, then played through a single
+// looping AudioBufferSourceNode. No note scheduling happens during playback,
+// so a busy main thread cannot cause stutter or note pile-ups.
 
-const E4 = 64, F4 = 65, G4 = 67, A4 = 69, B4 = 71, C5 = 72, D5 = 74, E5 = 76, F5 = 77, G5 = 79;
-const BEAT = 60 / 104;
+const JingleBells = (() => {
+  const SR = 32000;            // plenty for bells, keeps the render quick on phones
+  const BEAT = 0.46;           // seconds per beat (~130 bpm)
+  const TAIL = 2.5;            // reverb tail that gets folded back onto the start
 
-const PHRASE = [
-  [E4, 1], [E4, 1], [E4, 1],
-  [E4, 1], [E4, 1], [E4, 1],
-  [E4, 1], [G4, 1], [C5, 1], [D5, 1], [E5, 2],
-  [F5, 1], [F5, 1], [F5, 1], [F5, 1],
-  [F5, 1], [E5, 1], [E5, 0.5], [E5, 0.5], [E5, 0.5], [E5, 0.5],
-  [D5, 1], [D5, 1], [E5, 1]
-];
-const END1 = [[D5, 1], [G5, 3]];
-const END2 = [[E5, 1], [E5, 1], [G5, 1], [G5, 1], [F5, 1], [D5, 1], [C5, 3]];
-const SONG = PHRASE.concat(END1, PHRASE, END2);
+  const midi = m => 440 * Math.pow(2, (m - 69) / 12);
+  const NOTE = { C: 72, D: 74, E: 76, F: 77, G: 79 };      // C5 register, music-box range
 
-const EVENTS = buildEvents();
-const LOOP_BEATS = SONG.reduce((s, n) => s + n[1], 0);
+  // note letter + beats
+  const parse = s => s.trim().split(/\s+/).map(t => [NOTE[t[0]], parseFloat(t.slice(1))]);
+  const CHORUS_A = 'E1 E1 E2  E1 E1 E2  E1 G1 C1.5 D.5  E4';
+  const CHORUS_B = 'F1 F1 F1.5 F.5  F1 E1 E1 E.5 E.5';
+  const END_1    = 'E1 D1 D1 E1  D2 G2';                    // leads back into the chorus
+  const END_2    = 'G1 G1 F1 D1  C4';                       // final cadence
+  const SCORE = parse([CHORUS_A, CHORUS_B, END_1, CHORUS_A, CHORUS_B, END_2].join(' '));
 
-function buildEvents() {
-  const ev = [];
-  let b = 0;
-  SONG.forEach(([m, d], i) => {
-    ev.push({ b, midi: m, beats: d, kind: 'mel', vel: 0.5 });
-    if (d >= 1.5) ev.push({ b: b + 0.02, midi: clamp(m - 4, 48, 74), beats: d, kind: 'harm', vel: 0.16 });
-    b += d;
-  });
-  const roots = [48, 53, 48, 55];
-  const bars = Math.ceil(b / 4);
-  for (let bar = 0; bar < bars; bar++) {
-    ev.push({ b: bar * 4, midi: roots[bar % 4], beats: 4, kind: 'bass', vel: 0.22 });
+  // one bass root per bar (C3 / F3 / G2)
+  const R = { C: 48, F: 53, G: 43 };
+  const BASS = 'CCCCFCGG CCCCFCGC'.replace(' ', '').split('').map(c => R[c]);
+
+  // ---- tiny seeded random so every render is identical ----
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  function bell(ctx, out, t, f, vel) {
+    // harmonic partials (1,2,3,4) = a clean "music box / glockenspiel" tone
+    [[1, 1], [2, .32], [3, .1], [4, .04]].forEach(([k, a]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f * k;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vel * a, t + .004);
+      g.gain.setTargetAtTime(0, t + .01, .32 / Math.sqrt(k));   // higher partials die faster
+      o.connect(g).connect(out);
+      o.start(t); o.stop(t + 1.8);
+    });
   }
-  ev.sort((a, b2) => a.b - b2.b);
-  return ev;
-}
+
+  function sleigh(ctx, out, noise, t, vel) {
+    // a burst of filtered noise through a few resonant bands = a handful of little metal bells
+    [5200, 6700, 8300].forEach((hz, i) => {
+      const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = noise; s.playbackRate.value = 1 + (rnd() - .5) * .05;
+      bp.type = 'bandpass'; bp.frequency.value = hz * (1 + (rnd() - .5) * .04); bp.Q.value = 9;
+      const when = t + i * .007 + rnd() * .004;
+      g.gain.setValueAtTime(0, when);
+      g.gain.linearRampToValueAtTime(vel, when + .003);
+      g.gain.setTargetAtTime(0, when + .004, .045);
+      s.connect(bp).connect(g).connect(out);
+      s.start(when, rnd() * .2); s.stop(when + .4);
+    });
+  }
+
+  function bass(ctx, out, t, f, vel) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = midi(f);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vel, t + .01);
+    g.gain.setTargetAtTime(0, t + .02, .22);
+    o.connect(g).connect(out);
+    o.start(t); o.stop(t + 1.2);
+  }
+
+  function impulse(ctx, secs) {
+    const n = Math.floor(SR * secs), b = ctx.createBuffer(2, n, SR);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      for (let i = 0; i < n; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / n, 3);
+    }
+    return b;
+  }
+
+  async function render() {
+    seed = 7;
+    const beats = SCORE.reduce((s, [, b]) => s + b, 0);
+    const loop = beats * BEAT;
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ctx = new OAC(2, Math.ceil((loop + TAIL) * SR), SR);
+
+    const master = ctx.createGain(); master.gain.value = .9;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.ratio.value = 3; comp.attack.value = .005; comp.release.value = .2;
+    master.connect(comp).connect(ctx.destination);
+
+    const dry = ctx.createGain(), wet = ctx.createGain(), verb = ctx.createConvolver();
+    dry.gain.value = 1; wet.gain.value = .22;
+    verb.buffer = impulse(ctx, 1.6);
+    dry.connect(master); dry.connect(verb); verb.connect(wet).connect(master);
+
+    const noise = ctx.createBuffer(1, Math.floor(SR * .6), SR);
+    const nd = noise.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = rnd() * 2 - 1;
+
+    let t = .05, beat = 0;
+    SCORE.forEach(([m, b]) => { bell(ctx, dry, t, midi(m), .3); t += b * BEAT; });
+
+    // sleigh bells: shaken on every eighth note, accent on the beat
+    for (let i = 0; i < beats * 2; i++) sleigh(ctx, dry, noise, .05 + i * BEAT / 2, i % 2 ? .2 : .36);
+    // soft bass on beats 1 and 3 of each bar
+    for (let bar = 0; bar < beats / 4; bar++) {
+      bass(ctx, dry, .05 + bar * 4 * BEAT, BASS[bar], .11);
+      bass(ctx, dry, .05 + (bar * 4 + 2) * BEAT, BASS[bar] + 7, .07);
+    }
+
+    const done = await ctx.startRendering();
+
+    // fold the reverb tail back onto the start so the loop has no gap or click
+    const len = Math.round(loop * SR), out = new Float32Array(len * 2);
+    const chs = [done.getChannelData(0), done.getChannelData(1)];
+    let peak = 0;
+    for (let c = 0; c < 2; c++) {
+      const src = chs[c];
+      for (let i = 0; i < len; i++) {
+        const v = src[i] + (i < src.length - len ? src[len + i] : 0);
+        out[c * len + i] = v; if (Math.abs(v) > peak) peak = Math.abs(v);
+      }
+    }
+    const k = peak ? .7 / peak : 1;
+    return { sampleRate: SR, length: len, channels: [out.subarray(0, len).map(v => v * k), out.subarray(len).map(v => v * k)], seconds: loop };
+  }
+
+  // call on page load; resolves to raw samples (no AudioContext needed yet)
+  function prepare() { return render(); }
+
+  return { prepare };
+})();
 
 let actx = null;
 let masterGain = null;
@@ -1725,76 +1723,17 @@ let musicBus = null;
 let sfxBus = null;
 let reverb = null;
 let noiseBuf = null;
-let schedulerId = null;
-let evIdx = 0;
-let evTime = 0;
+let musicSrc = null;
+let songPromise = null;
 let musicPlaying = false;
 let muted = false;
 
-// ---------- audio diagnostics (disabled unless ?diag=1) ----------
-const AUDIO_DIAG = new URLSearchParams(location.search).has('diag');
-const diag = AUDIO_DIAG ? {
-  enabled: true, ticks: 0, tickGaps: [], lateNotes: 0, maxLate: 0,
-  lastTick: 0, maxTickGap: 0, states: [], longtasks: 0, maxLongtask: 0
-} : null;
-if (diag && typeof PerformanceObserver !== 'undefined') {
-  try {
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) {
-        diag.longtasks++;
-        diag.maxLongtask = Math.max(diag.maxLongtask, e.duration);
-      }
-    }).observe({ entryTypes: ['longtask'] });
-  } catch (e) { /* longtask unsupported */ }
+// start the offline render as early as possible; it needs no user gesture
+function prepareMusic() {
+  if (!songPromise) songPromise = JingleBells.prepare().catch(() => null);
+  return songPromise;
 }
-
-function noteFreq(midi) {
-  return 440 * Math.pow(2, (midi - 69) / 12);
-}
-
-function playEvent(ctx, out, t, e) {
-  const f = noteFreq(e.midi);
-  const dur = e.beats * BEAT;
-  const isBass = e.kind === 'bass';
-  const isHarm = e.kind === 'harm';
-
-  const partials = isBass
-    ? [[1, 1], [2, 0.18], [0.5, 0.22]]
-    : isHarm
-      ? [[1, 1], [3.01, 0.05]]
-      : [[1, 1], [2.01, 0.13], [3.01, 0.055], [5.43, 0.018]];
-
-  const peak = (isBass ? 0.30 : isHarm ? 0.14 : 0.20) * e.vel * 2;
-  const decay = isBass ? Math.min(dur * 1.5, 3.4) : Math.min(dur * 1.7, 2.4);
-
-  const g = ctx.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(peak, t + (isBass ? 0.03 : 0.006));
-  g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-
-  for (const [ratio, amp] of partials) {
-    const o = ctx.createOscillator();
-    o.type = 'sine';
-    o.frequency.value = f * ratio;
-    if (!isBass && !isHarm && ratio === 1) {
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 5.3;
-      const lg = ctx.createGain();
-      lg.gain.setValueAtTime(0, t);
-      lg.gain.linearRampToValueAtTime(7, t + 0.35);
-      lfo.connect(lg);
-      lg.connect(o.detune);
-      lfo.start(t); lfo.stop(t + decay);
-    }
-    const og = ctx.createGain();
-    og.gain.value = amp;
-    o.connect(og); og.connect(g);
-    const stop = t + decay + 0.08;
-    o.start(t); o.stop(stop);
-  }
-
-  g.connect(out);
-}
+prepareMusic();
 
 function noiseSource(ctx, dur) {
   if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) {
@@ -1932,7 +1871,6 @@ function initAudio() {
     delay.connect(wet); wet.connect(masterGain);
 
     actx.onstatechange = () => {
-      if (diag) diag.states.push(actx.state + '@' + actx.currentTime.toFixed(2));
       // recover from OS-level interruption (audio focus loss, screen off)
       // without waiting for a visibility change
       if ((actx.state === 'interrupted' || actx.state === 'suspended') &&
@@ -1945,47 +1883,34 @@ function initAudio() {
   }
 }
 
-const SCHED_HORIZON = 0.3;   // schedule notes up to 300 ms ahead
-const PAST_TOLERANCE = 0.06; // events older than this are dropped, not played late
-
-function scheduleAhead() {
-  if (!actx) return;
-  const now = actx.currentTime;
-  if (diag) {
-    diag.ticks++;
-    if (diag.lastTick) {
-      const gap = performance.now() - diag.lastTick;
-      diag.tickGaps.push(gap);
-      if (gap > 100) diag.maxTickGap = Math.max(diag.maxTickGap || 0, gap);
-    }
-    diag.lastTick = performance.now();
-  }
-  // fast-forward past events that can no longer be played on time —
-  // scheduling them now would stack them into an audible chord burst
-  while (evTime < now - PAST_TOLERANCE) {
-    const e = EVENTS[evIdx];
-    if (diag) { diag.lateNotes++; diag.maxLate = Math.max(diag.maxLate, now - evTime); }
-    evTime += e.beats * BEAT;
-    evIdx = (evIdx + 1) % EVENTS.length;
-  }
-  while (evTime < now + SCHED_HORIZON) {
-    const e = EVENTS[evIdx];
-    playEvent(actx, musicBus, evTime, e);
-    evTime += e.beats * BEAT;
-    evIdx = (evIdx + 1) % EVENTS.length;
-  }
-}
-
 function startMusic() {
+  // called inside the user's tap handler: the AudioContext is created/resumed
+  // here, inside the gesture, so autoplay policy is satisfied even when the
+  // offline render has not finished yet — playback begins whenever it resolves
   initAudio();
   if (!actx || musicPlaying) return;
   musicPlaying = true;
-  evIdx = 0;
-  evTime = actx.currentTime + 0.1;
   if (actx.state === 'suspended') actx.resume().catch(() => {});
-  schedulerId = setInterval(() => {
-    if (actx && actx.state === 'running') scheduleAhead();
-  }, 40);
+  prepareMusic().then(song => {
+    if (!song || !actx || musicSrc) return;
+    try {
+      const buf = actx.createBuffer(2, song.length, song.sampleRate);
+      buf.copyToChannel(song.channels[0], 0);
+      buf.copyToChannel(song.channels[1], 1);
+      const src = actx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const fade = actx.createGain();
+      fade.gain.setValueAtTime(0.0001, actx.currentTime);
+      fade.gain.linearRampToValueAtTime(1, actx.currentTime + 1.5);
+      src.connect(fade);
+      fade.connect(musicBus);
+      src.start();
+      musicSrc = src;
+    } catch (e) {
+      musicSrc = null;
+    }
+  });
 }
 
 function suspendAudio() {
@@ -1993,13 +1918,7 @@ function suspendAudio() {
 }
 
 function resumeAudio() {
-  if (musicPlaying && actx && actx.state === 'suspended') {
-    actx.resume().then(() => {
-      evTime = actx.currentTime + 0.1;
-      evIdx = 0;
-      scheduleAhead();
-    }).catch(() => {});
-  } else if (musicPlaying && actx && actx.state === 'interrupted') {
+  if (musicPlaying && actx && (actx.state === 'suspended' || actx.state === 'interrupted')) {
     actx.resume().catch(() => {});
   }
 }
@@ -2022,7 +1941,6 @@ giftBtn.addEventListener('click', () => {
   setState('opening');
   openT = 0;
   burstDone = false;
-  fwIdx = 0;
   cardShown = false;
   stageEl.classList.add('gone'); // greeting begins fading out
   giftBtn.classList.add('gone');
