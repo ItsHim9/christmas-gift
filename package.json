@@ -1,0 +1,27 @@
+{
+  "name": "christmas-gift",
+  "version": "1.0.0",
+  "description": "Interactive personalized Christmas greeting — single-file web gift",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "test:audio": "node tests/audio-analysis.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ItsHim9/christmas-gift.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/ItsHim9/christmas-gift/issues"
+  },
+  "homepage": "https://github.com/ItsHim9/christmas-gift#readme",
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}

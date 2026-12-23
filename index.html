@@ -43,7 +43,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  #sceneBg, #scene {
+  #sceneBg, #scene, #sceneVin {
     position: fixed;
     inset: 0;
     width: 100%;
@@ -51,7 +51,7 @@
     display: block;
   }
   #sceneBg { z-index: 0; }
-  #scene { z-index: 1; }
+  #scene, #sceneVin { z-index: 1; }
 
   /* ---------- SVG gift ---------- */
 
@@ -582,6 +582,7 @@
 
 <canvas id="sceneBg" aria-hidden="true"></canvas>
 <canvas id="scene" aria-hidden="true"></canvas>
+<canvas id="sceneVin" aria-hidden="true"></canvas>
 
 <!-- SVG Christmas tree (built once at init) -->
 <div id="treeWrap" class="tree-wrap">
@@ -970,6 +971,8 @@ const canvas = $('scene');
 const ctx = canvas.getContext('2d');
 const bgCanvas = $('sceneBg');
 const bgCanvasCtx = bgCanvas.getContext('2d');
+const vinCanvas = $('sceneVin');
+const vinCtx = vinCanvas.getContext('2d');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const K = reducedMotion ? 0.38 : 1;
 
@@ -1160,6 +1163,8 @@ function renderBackground() {
   c.globalAlpha = 1;
 }
 
+// vignette is static per resize — bake it into its own canvas once instead
+// of blitting a full-screen image every frame
 function renderVignette() {
   vignetteLayer.width = Math.max(2, Math.round(W / 4));
   vignetteLayer.height = Math.max(2, Math.round(H / 4));
@@ -1173,6 +1178,11 @@ function renderVignette() {
   vg.addColorStop(1, 'rgba(3,8,24,0.4)');
   c.fillStyle = vg;
   c.fillRect(0, 0, vignetteLayer.width, vignetteLayer.height);
+  vinCanvas.width = Math.round(W * DPR);
+  vinCanvas.height = Math.round(H * DPR);
+  vinCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  vinCtx.clearRect(0, 0, W, H);
+  vinCtx.drawImage(vignetteLayer, 0, 0, W, H);
 }
 
 // ---------- SVG Christmas tree (generated, deterministic) ----------
@@ -1363,26 +1373,28 @@ function drawStars(t) {
 
 const STRAND_N = 30;
 const STRAND_COLORS = ['#ff8f8f', '#ffd166', '#a8d8ff'];
-function strandPoint(i, sag) {
-  const x0 = W * 0.05, x1 = W * 0.95, y0 = H * 0.04;
-  const f = i / (STRAND_N - 1);
-  return [x0 + (x1 - x0) * f, y0 + sag * 4 * f * (1 - f)];
-}
 
 function drawStrand(t, lit) {
   const sag = H * 0.022;
+  const x0 = W * 0.05, x1 = W * 0.95, y0 = H * 0.04;
+  const span = x1 - x0;
+  // wire path
   ctx.strokeStyle = 'rgba(190,205,235,0.4)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   for (let i = 0; i <= 40; i++) {
-    const [x, y] = strandPoint(i / 40 * (STRAND_N - 1), sag);
+    const f = i / 40;
+    const x = x0 + span * f;
+    const y = y0 + sag * 4 * f * (1 - f);
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
   ctx.stroke();
 
   for (let i = 0; i < STRAND_N; i++) {
     const group = i % 3;
-    const [x, y] = strandPoint(i, sag);
+    const f = i / (STRAND_N - 1);
+    const x = x0 + span * f;
+    const y = y0 + sag * 4 * f * (1 - f);
     let glow = 0;
     if (lit > 0) {
       const speed = reducedMotion ? 0.4 : 1.5;
@@ -1402,30 +1414,45 @@ function drawStrand(t, lit) {
   ctx.globalAlpha = 1;
 }
 
+// spark colors are quantized to integer lightness and cached — assigning a
+// fresh hsl() string per particle per frame forces a re-parse every draw
+const sparkColors = {};
+function sparkColor(p) {
+  const l = Math.round(68 + p.life * 12);
+  const key = p.hue + '|' + l;
+  let c = sparkColors[key];
+  if (c === undefined) c = sparkColors[key] = `hsl(${p.hue} 85% ${l}%)`;
+  return c;
+}
+
 function drawSparks(dt) {
-  for (let i = sparks.length - 1; i >= 0; i--) {
+  let w = 0;
+  for (let i = 0; i < sparks.length; i++) {
     const p = sparks[i];
     p.life -= p.decay * dt;
-    if (p.life <= 0) { sparks.splice(i, 1); continue; }
+    if (p.life <= 0) continue;
     p.vx *= p.drag || 0.96;
     p.vy = p.vy * (p.drag || 0.96) + 60 * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     const tw = 0.6 + 0.4 * Math.sin(p.life * 20 + (p.tw || 0));
     ctx.globalAlpha = clamp(p.life, 0, 1) * tw;
-    ctx.fillStyle = `hsl(${p.hue} 85% ${68 + p.life * 12}%)`;
+    ctx.fillStyle = sparkColor(p);
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r * p.life + 0.3, 0, Math.PI * 2);
     ctx.fill();
+    sparks[w++] = p;
   }
+  sparks.length = w;
   ctx.globalAlpha = 1;
 }
 
 function drawEmbers(dt, t) {
-  for (let i = embers.length - 1; i >= 0; i--) {
+  let w = 0;
+  for (let i = 0; i < embers.length; i++) {
     const p = embers[i];
     p.life -= p.decay * dt;
-    if (p.life <= 0) { embers.splice(i, 1); continue; }
+    if (p.life <= 0) continue;
     p.x += p.vx * dt + Math.sin(t * 3 + p.tw) * 8 * dt;
     p.y += p.vy * dt;
     ctx.globalAlpha = p.life * (0.5 + 0.5 * Math.sin(t * 6 + p.tw));
@@ -1433,7 +1460,9 @@ function drawEmbers(dt, t) {
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r * p.life + 0.2, 0, Math.PI * 2);
     ctx.fill();
+    embers[w++] = p;
   }
+  embers.length = w;
   ctx.globalAlpha = 1;
 }
 
@@ -1455,10 +1484,6 @@ function drawSnow(dt, t, snowAlpha) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-}
-
-function drawVignette() {
-  ctx.drawImage(vignetteLayer, 0, 0, W, H);
 }
 
 // ---------- experience timeline ----------
@@ -1565,7 +1590,6 @@ function frame(ts) {
   drawSparks(dt);
   if (expState === 'intro' || expState === 'opening') drawEmbers(dt, t);
   drawSnow(dt, t, snowAlpha);
-  drawVignette();
 
   requestAnimationFrame(frame);
 }
@@ -1654,12 +1678,14 @@ let songPromise = null;
 let musicPlaying = false;
 let muted = false;
 
-// decode the embedded MP3 as early as possible; needs no user gesture
+// decode the embedded MP3 as early as possible; needs no user gesture.
+// Deferred a tick so the synchronous base64->bytes conversion does not
+// block first paint on slow devices.
 function prepareMusic() {
   if (!songPromise) songPromise = JingleBells.prepare().catch(() => null);
   return songPromise;
 }
-prepareMusic();
+setTimeout(prepareMusic, 0);
 
 function noiseSource(ctx, dur) {
   if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) {
@@ -1846,6 +1872,11 @@ function resumeAudio() {
   }
 }
 
+// if a programmatic resume failed (e.g. after an OS audio-focus
+// interruption), the next user interaction gets another chance
+document.addEventListener('pointerdown', resumeAudio, { passive: true });
+document.addEventListener('keydown', resumeAudio);
+
 const muteBtn = $('muteBtn');
 muteBtn.addEventListener('click', () => {
   muted = !muted;
@@ -1989,6 +2020,12 @@ function resize() {
   updateScrollHint();
 }
 window.addEventListener('resize', resize);
+
+// build the AudioContext + effect graph at load time (it stays 'suspended'
+// until the first tap). This keeps context creation, impulse-response
+// generation, and node wiring off the tap handler's critical path, so the
+// opening animation does not stall and music can start sooner.
+initAudio();
 
 buildTreeSVG();
 resize();
