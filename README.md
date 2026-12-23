@@ -8,7 +8,7 @@ Deliver can send to friends, family, and loved ones through a private link.
 Recipients open the link on any device, see an illustrated gift floating
 under a winter night sky, tap it, and a cinematic unwrapping sequence
 reveals a hand-built SVG Christmas tree in the snow — complete with
-synthesized music, falling snow, fireworks, and a personal greeting card.
+synthesized-and-embedded music, falling snow, fireworks, and a personal greeting card.
 
 - **Live demo:** https://itshim9.github.io/christmas-gift/
 - **Try a name:** https://itshim9.github.io/christmas-gift/?name=Ama
@@ -52,17 +52,22 @@ are hand-built inline SVG illustrations layered above the canvas.
 
 ### The music (Web Audio API)
 
-Jingle Bells is synthesized at runtime — no audio files — as a delicate
-music box: inharmonic sine partials per note, fast attack with long bell
-decay, gentle delayed vibrato on the melody, soft major-third harmony
-under sustained notes, and a quiet bass line. A generated-impulse
-convolver reverb and a filtered feedback delay add room ambience, and a
-dynamics compressor guards the output. The score is precomputed into
-melody/harmony/bass events and scheduled with a lookahead scheduler, so
-the loop is seamless.
+Jingle Bells is embedded in the page as a small MP3 (about 250 KB,
+Base64 data URI) — there are no external audio files. On load it is
+decoded once into an `AudioBuffer` via `OfflineAudioContext`, then played
+on loop through a single `AudioBufferSourceNode`, so no note scheduling
+or streaming happens during playback. The recording starts and ends in
+silence, so the loop restarts cleanly.
+
+The `AudioContext` and its effect graph (generated-impulse convolver
+reverb, filtered feedback delay, and a dynamics compressor) are created
+at page load in the suspended state and resumed inside the recipient's
+first tap, keeping audio setup off the opening animation's critical
+path. If the OS interrupts audio (audio-focus loss, screen off), the
+context resumes on the next visibility or user interaction.
 
 Sound effects (tap shimmer, lid whoosh, magic burst, light-swell chime)
-are synthesized too and stay subtle. Audio starts only after the
+are synthesized at runtime and stay subtle. Audio starts only after the
 recipient's first tap (browser autoplay rules), a mute/unmute button is
 always available, and the context is suspended while the tab is hidden.
 
@@ -137,15 +142,23 @@ crawlers only see this static metadata.
 
 ## Testing
 
-The project was verified with Playwright (headless Chromium) at 380×720,
-360×640, 720×1280, and 1440×900: the four experience states and their
-transitions, repeated-tap protection, greeting reveal, tree/card
-non-overlap, personalized links (including Unicode/emoji and malformed
-payloads), the link maker, copy/preview, message-length limits and
-scrolling, mute control, reduced-motion mode, layout overflow, SVG
-artwork content, and console errors — 96 checks total. An
-`OfflineAudioContext` render of the score was analyzed for peak level,
-clipping, silence, and dynamics.
+The repo includes a Playwright regression suite (dev dependency only —
+the page itself stays a single self-contained `index.html`):
+
+```bash
+npm install
+npx playwright install chromium   # first time only
+npm test                          # 73 checks across 4 viewports
+npm run test:audio                # MP3 decode/loop-seam analysis
+```
+
+The suite covers the four experience states and their transitions,
+repeated-tap protection, greeting reveal, personalized links (including
+Unicode/emoji, malformed payloads, and `#g=` round-trips through the link
+maker), copy/preview, message-length limits and scrolling, mute control,
+visibility hide/show audio suspend/resume, frame-time and long-task
+measurement during the opening, and console errors — at 360×640,
+380×720, 720×1280, and 1440×900.
 
 Automated signal analysis cannot judge whether music *sounds* pleasant —
 subjective listening quality still needs a human ear. Audio behavior on
