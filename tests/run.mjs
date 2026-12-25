@@ -368,6 +368,73 @@ for (const vp of VIEWPORTS) {
   await browser.close();
 }
 
+// ---- write-back composer ----
+for (const vp of [{ name: '360x640', width: 360, height: 640 }, { name: '380x720', width: 380, height: 720 }]) {
+  console.log(`\n=== write-back composer @ ${vp.name} ===`);
+  const browser = await chromium.launch();
+  const page = await (await browser.newContext({ viewport: { width: vp.width, height: vp.height } })).newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto(BASE, { waitUntil: 'load' });
+  await page.waitForTimeout(300);
+  await page.locator('#giftBtn').click();
+  await page.waitForFunction(() => document.body.dataset.state === 'message', null, { timeout: 8000 });
+  await page.waitForTimeout(1200);
+
+  await page.locator('#replyBtn').click();
+  const open = await page.evaluate(() => ({
+    composerVisible: !document.getElementById('replyComposer').hidden,
+    composing: document.getElementById('card').classList.contains('composing'),
+    text: document.getElementById('replyText').value,
+    placeholder: document.getElementById('replyText').placeholder,
+    maxlen: document.getElementById('replyText').maxLength,
+    sendDisabled: document.getElementById('replySend').disabled
+  }));
+  check(`${vp.name}: composer opens empty`, open.composerVisible && open.composing && open.text === '', JSON.stringify(open));
+  check(`${vp.name}: placeholder + maxlength`, open.placeholder === 'Write your reply...' && open.maxlen === 300);
+  check(`${vp.name}: send disabled while empty`, open.sendDisabled);
+
+  // layout: composer inside card, card/composer must not cover the tree
+  const boxes = await page.evaluate(() => {
+    const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; };
+    return { card: r('card'), composer: r('replyComposer'), tree: r('treeWrap') };
+  });
+  const insideCard = boxes.composer.t >= boxes.card.t && boxes.composer.b <= boxes.card.b + 1;
+  const overlapsTree = !(boxes.card.b <= boxes.tree.t || boxes.card.t >= boxes.tree.b || boxes.card.r <= boxes.tree.l || boxes.card.l >= boxes.tree.r);
+  check(`${vp.name}: composer inside card bounds`, insideCard, JSON.stringify(boxes));
+  check(`${vp.name}: card does not cover tree`, !overlapsTree);
+
+  // type -> send enabled; verify exact text reaches navigator.share
+  await page.fill('#replyText', 'Thank you! 🎄');
+  const enabled = await page.evaluate(() => !document.getElementById('replySend').disabled);
+  check(`${vp.name}: send enabled after typing`, enabled);
+  await page.evaluate(() => {
+    window.__shared = null;
+    Object.defineProperty(navigator, 'share', { value: async ({ text }) => { window.__shared = text; }, configurable: true });
+  });
+  await page.locator('#replySend').click();
+  await page.waitForTimeout(300);
+  const shared = await page.evaluate(() => window.__shared);
+  check(`${vp.name}: share receives exact text`, shared === 'Thank you! 🎄', JSON.stringify(shared));
+  const closed = await page.evaluate(() => document.getElementById('replyComposer').hidden);
+  check(`${vp.name}: composer closes after send`, closed);
+
+  // fallback path: no navigator.share -> wa.me with only typed text
+  await page.locator('#replyBtn').click();
+  await page.fill('#replyText', 'Hi there');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    window.__opened = null;
+    window.open = (u) => { window.__opened = u; return null; };
+  });
+  await page.locator('#replySend').click();
+  await page.waitForTimeout(200);
+  const opened = await page.evaluate(() => window.__opened);
+  check(`${vp.name}: wa.me fallback text-only`, typeof opened === 'string' && opened.startsWith('https://wa.me/?text=Hi%20there'), opened);
+  check(`${vp.name}: no errors`, errs.length === 0, errs.join('|'));
+  await browser.close();
+}
+
 server.close();
 const fails = results.checks.filter(c => !c.ok);
 console.log(`\n===== ${TAG}: ${results.checks.length - fails.length}/${results.checks.length} checks passed =====`);

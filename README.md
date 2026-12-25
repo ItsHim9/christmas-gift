@@ -98,19 +98,23 @@ limit with a live counter). **Generate link** builds the `#g=` URL, **Copy
 link** copies it (with a clipboard fallback), and **Preview** opens the
 actual gift experience — your form entries are preserved when you return.
 
-### Reply button
+### Write back
 
-The greeting card includes a Reply button that uses `navigator.share()`
-when available (the native share sheet on phones) and falls back to a
-WhatsApp share link that opens the recipient's contact picker — no phone
-number is hardcoded. If sharing is cancelled, nothing else happens.
+The greeting card includes a **Write back** button that opens a small
+composer inside the card (it never covers the tree): an empty text box
+(300-character limit, placeholder "Write your reply...") and a Send
+button that stays disabled until something is typed. Send passes exactly
+what was typed to `navigator.share()` when available (the native share
+sheet on phones) and otherwise opens a `wa.me` link containing only the
+reply text — no pre-written message, no hardcoded phone number. If
+sharing is cancelled, the composer stays open.
 
 ### Greeting card
 
 A frosted-glass card with champagne-gold details that never overlaps the
 tree. On phones the message state is a vertical composition: the tree
 occupies the upper region and the card is a bounded bottom panel whose
-message area scrolls internally (the Reply button and signature always
+message area scrolls internally (the Write back button and signature always
 stay visible). On wide screens the card docks in a right-hand column
 beside the tree.
 
