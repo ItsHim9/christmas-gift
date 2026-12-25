@@ -376,6 +376,42 @@
   .reply-btn:hover { transform: translateY(-1px); box-shadow: 0 9px 26px rgba(233, 193, 105, 0.45), inset 0 1px 0 rgba(255,255,255,0.5); }
   .reply-btn:active { transform: translateY(1px); }
   .reply-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .reply-btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+  .reply-btn-ghost {
+    background: transparent;
+    color: var(--ink-dim);
+    border: 1px solid rgba(245, 213, 138, 0.35);
+    box-shadow: none;
+  }
+
+  /* ---------- write-back composer (inside the card, so it can never
+     cover the tree) ---------- */
+
+  .reply-composer { flex: none; display: flex; flex-direction: column; gap: 10px; }
+  .reply-composer[hidden] { display: none; }
+
+  .reply-text {
+    width: 100%;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: var(--ink);
+    background: rgba(7, 19, 41, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    resize: none;
+  }
+  .reply-text::placeholder { color: var(--ink-dim); }
+  .reply-text:focus { outline: 2px solid var(--gold); outline-offset: 1px; border-color: transparent; }
+
+  .reply-composer-actions { display: flex; gap: 10px; justify-content: center; }
+  .reply-composer-actions .reply-btn { flex: 0 1 auto; padding: 12px 26px; }
+
+  .card.composing .msg-scroll,
+  .card.composing .signature,
+  .card.composing > .reply-btn { display: none; }
 
   /* wide screens: two-column composition in MESSAGE state */
   .card.side {
@@ -680,7 +716,15 @@
     <div class="msg-fade" id="msgFade" aria-hidden="true"></div>
   </div>
   <p id="cardSignature" class="signature"></p>
-  <button id="replyBtn" class="reply-btn" type="button">Reply</button>
+  <button id="replyBtn" class="reply-btn" type="button">Write back</button>
+  <div id="replyComposer" class="reply-composer" hidden>
+    <textarea id="replyText" class="reply-text" maxlength="300" rows="3"
+      placeholder="Write your reply..." aria-label="Write your reply"></textarea>
+    <div class="reply-composer-actions">
+      <button id="replySend" class="reply-btn" type="button" disabled>Send</button>
+      <button id="replyCancel" class="reply-btn reply-btn-ghost" type="button">Cancel</button>
+    </div>
+  </div>
 </section>
 
 <!-- music control -->
@@ -888,6 +932,7 @@ const giftLid = $('giftLid');
 const giftBow = $('giftBow');
 const treeWrap = $('treeWrap');
 const cardEl = $('card');
+const replyBtn = $('replyBtn');
 const makerEl = $('maker');
 
 // intro | opening | tree | message
@@ -1907,21 +1952,45 @@ giftBtn.addEventListener('click', () => {
   spawnMagicBurst(giftPos.x, giftPos.y - Math.min(W, H) * 0.16, reducedMotion ? 20 : 40, 150);
 });
 
-// ---------- reply ----------
+// ---------- write back ----------
 
-$('replyBtn').addEventListener('click', async () => {
-  const sender = giftSender || 'Deliver';
-  const text = 'Merry Christmas, ' + sender + '! Thank you for the gift — it really made my day. 🎄';
+const replyComposer = $('replyComposer');
+const replyText = $('replyText');
+const replySend = $('replySend');
+const replyCancel = $('replyCancel');
 
+function closeComposer() {
+  replyComposer.hidden = true;
+  cardEl.classList.remove('composing');
+  replyText.value = '';
+  replySend.disabled = true;
+}
+
+replyBtn.addEventListener('click', () => {
+  cardEl.classList.add('composing');
+  replyComposer.hidden = false;
+  replyText.focus();
+});
+
+replyCancel.addEventListener('click', closeComposer);
+
+replyText.addEventListener('input', () => {
+  replySend.disabled = replyText.value.trim().length === 0;
+});
+
+replySend.addEventListener('click', async () => {
+  const text = replyText.value; // passed through exactly as typed
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'Christmas reply', text });
+      await navigator.share({ text });
+      closeComposer();
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
   }
-  window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  closeComposer();
 });
 
 // ---------- link maker ----------
